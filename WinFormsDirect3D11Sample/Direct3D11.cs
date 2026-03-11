@@ -23,7 +23,7 @@ public unsafe class Direct3D11 : IRenderer, IDrawTarget
 
     private readonly Control leftControl;
     private readonly Control rightControl;
-    private readonly MainWindow mainWindow;
+    private readonly Action<string, string, string> labelCallback;
 
     private ID3D11Device1 device;
     private ID3D11DeviceContext1 deviceContext;
@@ -74,9 +74,9 @@ public unsafe class Direct3D11 : IRenderer, IDrawTarget
 
     #region Constructor
 
-    public Direct3D11(MainWindow form, Control left, Control right)
+    public Direct3D11(Action<string, string, string> labelCallback, Control left, Control right)
     {
-        mainWindow = form;
+        this.labelCallback = labelCallback;
         leftControl = left;
         rightControl = right;
     }
@@ -133,7 +133,7 @@ public unsafe class Direct3D11 : IRenderer, IDrawTarget
         device = deviceResult.Device;
         deviceContext = deviceResult.DeviceContext;
         highestSupportedFeatureLevel = deviceResult.FeatureLevel;
-        mainWindow.UpdateLabels(deviceResult.AdapterName, deviceResult.FeatureLevel.ToString(), deviceResult.Resolution);
+        labelCallback(deviceResult.AdapterName, deviceResult.FeatureLevel.ToString(), deviceResult.Resolution);
 
 #if DEBUG
         if (D3D11.SdkLayersAvailable())

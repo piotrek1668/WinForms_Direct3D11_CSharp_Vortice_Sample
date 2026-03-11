@@ -15,8 +15,21 @@ public partial class MainWindow : Form
     private Label? labelResolution;
     private Control? leftControl;
     private Control? rightControl;
-    private IRenderer? renderer;
-    private IDrawTarget? drawTarget;
+
+    // Injected via factory — MainWindow never news up Direct3D11 directly
+    private readonly IRenderer renderer;
+    private readonly IDrawTarget drawTarget;
+
+    /// <summary>
+    /// Factory delegate called after UI controls are created.
+    /// Receives (leftControl, rightControl, labelCallback) and returns
+    /// a concrete object implementing both IRenderer and IDrawTarget.
+    /// </summary>
+    public delegate T RendererFactory<T>(
+        Control left,
+        Control right,
+        Action<string, string, string> labelCallback)
+        where T : IRenderer, IDrawTarget;
 
     private const int LabelWidth = 300;
     private const int LabelHeight = 20;
@@ -24,13 +37,23 @@ public partial class MainWindow : Form
 
     #endregion
 
-    #region Constructors and Deconstructors
+    #region Constructors and Destructors
 
-    public MainWindow()
+    /// <summary>
+    /// Creates the main window. The <paramref name="rendererFactory"/> is called
+    /// after UI controls exist so Direct3D11 can receive valid window handles.
+    /// MainWindow never references Direct3D11 directly — only IRenderer + IDrawTarget.
+    /// </summary>
+    public MainWindow(RendererFactory<Direct3D11> rendererFactory)
     {
         InitializeComponent();
-        InitializeAdditionalControls();
-        InitializeDirect3D();
+        InitializeAdditionalControls();     // creates leftControl + rightControl
+
+        // Controls exist now — safe to initialise Direct3D
+        var direct3D = rendererFactory(leftControl!, rightControl!, UpdateLabels);
+        renderer = direct3D;
+        drawTarget = direct3D;
+
         InitializeTimer();
 
         this.propertyGrid.SelectedObject = renderer;
@@ -38,7 +61,7 @@ public partial class MainWindow : Form
 
     ~MainWindow()
     {
-        renderer?.Dispose();
+        renderer.Dispose();
     }
 
     #endregion
@@ -46,7 +69,9 @@ public partial class MainWindow : Form
     #region Properties
 
 #if DEBUG
-    public static DxgiInfoManager? InfoManager => new(DXGI.DXGIGetDebugInterface1<IDXGIInfoQueue>());
+    // Instantiated once per access — only used in debug paths, acceptable cost.
+    public static DxgiInfoManager? InfoManager
+        => new(DXGI.DXGIGetDebugInterface1<IDXGIInfoQueue>());
 #endif
 
     #endregion
@@ -55,8 +80,8 @@ public partial class MainWindow : Form
 
     private void InitializeAdditionalControls()
     {
-        // --- Toolbar (OCP: add new draw commands here with 1 line) ---
-        var toolbar = new DrawToolbar(this, name => drawTarget?.SetDrawObject(name));
+        // OCP: add new draw commands with 1 line here — no other changes needed
+        var toolbar = new DrawToolbar(this, name => drawTarget.SetDrawObject(name));
         toolbar.Register("drawGrid", "Draw grid");
         toolbar.Register("drawLine", "Draw line");
         toolbar.Register("drawCube", "Draw cube");
@@ -116,36 +141,17 @@ public partial class MainWindow : Form
         Controls.Add(rightControl);
     }
 
-    private void InitializeDirect3D()
-    {
-        try
-        {
-            var direct3D = new Direct3D11(this, leftControl, rightControl);
-            direct3D.OnInit();
-            renderer = direct3D;
-            drawTarget = direct3D;
-        }
-        finally
-        {
-#if DEBUG
-            InfoManager?.PrintMessages();
-            InfoManager?.Set();
-#endif
-        }
-    }
-
     private void InitializeTimer()
     {
-        var timer = new Timer();
+        var timer = new Timer { Interval = 20 };
         timer.Tick += Timer_Tick;
-        timer.Interval = 20;
         timer.Start();
     }
 
     private void Timer_Tick(object? sender, EventArgs e)
     {
-        renderer?.OnUpdate();
-        renderer?.OnRender();
+        renderer.OnUpdate();
+        renderer.OnRender();
 
 #if DEBUG
         InfoManager?.PrintMessages();
@@ -164,7 +170,7 @@ public partial class MainWindow : Form
     protected override void OnClosing(CancelEventArgs e)
     {
         base.OnClosing(e);
-        renderer?.Dispose();
+        renderer.Dispose();
     }
 
     #endregion
