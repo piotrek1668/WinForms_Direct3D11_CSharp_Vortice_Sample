@@ -1,7 +1,4 @@
-﻿using System.Diagnostics;
-using Vortice.Direct3D11;
-using Vortice.DXGI;
-using Vortice.WIC;
+﻿using Vortice.WIC;
 
 namespace WinFormsDirect3D11Sample.Interfaces;
 
