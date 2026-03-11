@@ -32,12 +32,8 @@ internal unsafe class Direct3D11 : IDisposable
     private SwapChainManager leftViewport;
     private SwapChainManager rightViewport;
 
-    private ID3D11VertexShader vertexShaderPositionColor;
-    private ID3D11VertexShader vertexShaderPositionTexture;
-    private ID3D11PixelShader pixelShaderPositionColor;
-    private ID3D11PixelShader pixelShaderPositionTexture;
-    private ID3D11InputLayout inputLayoutPositionColor;
-    private ID3D11InputLayout inputLayoutPositionTexture;
+    private ShaderPipeline colorPipeline;
+    private ShaderPipeline texturePipeline;
 
     private ID3D11SamplerState samplerState;
     private ID3D11ShaderResourceView shaderResourceView;
@@ -162,11 +158,8 @@ internal unsafe class Direct3D11 : IDisposable
         lineVerticesBufferSize = 90;
         gridBuffer = device.CreateBuffer(MeshUtilities.CreateGrid().Vertices, BindFlags.VertexBuffer);
 
-        Span<byte> vsColorBytes = CompileBytecode("PositionColor.hlsl", "VSMain", "vs_4_0");
-        Span<byte> psColorBytes = CompileBytecode("PositionColor.hlsl", "PSMain", "ps_4_0");
-        vertexShaderPositionColor = device.CreateVertexShader(vsColorBytes);
-        pixelShaderPositionColor = device.CreatePixelShader(psColorBytes);
-        inputLayoutPositionColor = device.CreateInputLayout(VertexPositionColor.InputElements, vsColorBytes);
+        colorPipeline = ShaderPipeline.Create(device, "PositionColor.hlsl", VertexPositionColor.InputElements);
+        texturePipeline = ShaderPipeline.Create(device, "Cube.hlsl", VertexPositionNormalTexture.InputElements);
 
         var mesh = MeshUtilities.CreateCube(3.0f);
         vertexBuffer = device.CreateBuffer(mesh.Vertices, BindFlags.VertexBuffer);
@@ -184,12 +177,6 @@ internal unsafe class Direct3D11 : IDisposable
         var texture2D = device.CreateTexture2D(pixels, Format.R8G8B8A8_UNorm, 4, 4);
         shaderResourceView = device.CreateShaderResourceView(texture2D);
         samplerState = device.CreateSamplerState(SamplerDescription.PointWrap);
-
-        Span<byte> vsCubeBytes = CompileBytecode("Cube.hlsl", "VSMain", "vs_4_0");
-        Span<byte> psCubeBytes = CompileBytecode("Cube.hlsl", "PSMain", "ps_4_0");
-        vertexShaderPositionTexture = device.CreateVertexShader(vsCubeBytes);
-        pixelShaderPositionTexture = device.CreatePixelShader(psCubeBytes);
-        inputLayoutPositionTexture = device.CreateInputLayout(VertexPositionNormalTexture.InputElements, vsCubeBytes);
 
         var mesh2 = MeshUtilities.CreateCube(8.0f);
         vertexBuffer2 = device.CreateBuffer(mesh2.Vertices, BindFlags.VertexBuffer);
@@ -248,36 +235,30 @@ internal unsafe class Direct3D11 : IDisposable
         // Grid
         if (sceneState.DrawGrid)
         {
+            colorPipeline.Bind(deviceContext);
             deviceContext.IASetPrimitiveTopology(PrimitiveTopology.LineList);
-            deviceContext.IASetInputLayout(inputLayoutPositionColor);
             deviceContext.IASetVertexBuffer(0, gridBuffer, (uint)VertexPositionColor.SizeInBytes);
-            deviceContext.VSSetShader(vertexShaderPositionColor);
             deviceContext.VSSetConstantBuffer(1, constantBuffer2);
-            deviceContext.PSSetShader(pixelShaderPositionColor);
             deviceContext.Draw((uint)(lineVerticesBufferSize * 2), 0);
         }
 
         // Signal/line
         if (sceneState.DrawLine)
         {
+            colorPipeline.Bind(deviceContext);
             deviceContext.IASetPrimitiveTopology(PrimitiveTopology.LineStrip);
-            deviceContext.IASetInputLayout(inputLayoutPositionColor);
             deviceContext.IASetVertexBuffer(0, signalBuffer, (uint)VertexPositionColor.SizeInBytes);
-            deviceContext.VSSetShader(vertexShaderPositionColor);
-            deviceContext.PSSetShader(pixelShaderPositionColor);
             deviceContext.Draw((uint)signalVerticesBufferSize, 0);
         }
 
         // Cube
         if (sceneState.DrawCube)
         {
+            texturePipeline.Bind(deviceContext);
             deviceContext.IASetPrimitiveTopology(PrimitiveTopology.TriangleList);
-            deviceContext.IASetInputLayout(inputLayoutPositionTexture);
             deviceContext.IASetVertexBuffer(0, cubeVertexBuffer, (uint)VertexPositionNormalTexture.SizeInBytes);
             deviceContext.IASetIndexBuffer(cubeIndexBuffer, Format.R16_UInt, 0);
-            deviceContext.VSSetShader(vertexShaderPositionTexture);
             deviceContext.VSSetConstantBuffer(0, constantBuffer);
-            deviceContext.PSSetShader(pixelShaderPositionTexture);
             deviceContext.PSSetShaderResource(0, cubeSrv);
             deviceContext.PSSetSampler(0, cubeSampler);
             deviceContext.DrawIndexed(36, 0, 0);
@@ -359,10 +340,8 @@ internal unsafe class Direct3D11 : IDisposable
         indexBuffer.Dispose();
         indexBuffer2.Dispose();
 
-        pixelShaderPositionColor.Dispose();
-        pixelShaderPositionTexture.Dispose();
-        vertexShaderPositionColor.Dispose();
-        vertexShaderPositionTexture.Dispose();
+        colorPipeline.Dispose();
+        texturePipeline.Dispose();
 
 #if DEBUG
         debugInterface?.ReportLiveDeviceObjects(ReportLiveDeviceObjectFlags.Summary);
