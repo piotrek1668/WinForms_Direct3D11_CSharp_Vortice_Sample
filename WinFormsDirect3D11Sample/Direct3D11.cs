@@ -4,7 +4,6 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Numerics;
 using System.Runtime.CompilerServices;
-using Vortice.D3DCompiler;
 using Vortice.Direct2D1;
 using Vortice.Direct3D;
 using Vortice.Direct3D11;
@@ -12,12 +11,13 @@ using Vortice.Direct3D11.Debug;
 using Vortice.DirectWrite;
 using Vortice.DXGI;
 using Vortice.Mathematics;
+using WinFormsDirect3D11Sample.Interfaces;
 using Color = Vortice.Mathematics.Color;
 using FeatureLevel = Vortice.Direct3D.FeatureLevel;
 
 namespace WinFormsDirect3D11Sample;
 
-internal unsafe class Direct3D11 : IDisposable
+public unsafe class Direct3D11 : IRenderer, IDrawTarget
 {
     #region Fields
 
@@ -122,7 +122,7 @@ internal unsafe class Direct3D11 : IDisposable
 
     #region Init
 
-    internal void OnInit()
+    public void OnInit()
     {
         using IDXGIFactory2 dxgiFactory = DXGI.CreateDXGIFactory1<IDXGIFactory2>();
         using var writeFactory = DWrite.DWriteCreateFactory<IDWriteFactory>();
@@ -158,6 +158,7 @@ internal unsafe class Direct3D11 : IDisposable
         lineVerticesBufferSize = 90;
         gridBuffer = device.CreateBuffer(MeshUtilities.CreateGrid().Vertices, BindFlags.VertexBuffer);
 
+        // --- Shader pipelines (via ShaderPipeline) ---
         colorPipeline = ShaderPipeline.Create(device, "PositionColor.hlsl", VertexPositionColor.InputElements);
         texturePipeline = ShaderPipeline.Create(device, "Cube.hlsl", VertexPositionNormalTexture.InputElements);
 
@@ -193,7 +194,7 @@ internal unsafe class Direct3D11 : IDisposable
 
     #region Render & Update
 
-    internal void OnRender()
+    public void OnRender()
     {
         if (deviceContext is null || leftViewport is null || rightViewport is null)
             return;
@@ -267,7 +268,7 @@ internal unsafe class Direct3D11 : IDisposable
         viewport.Present();
     }
 
-    internal void OnUpdate()
+    public void OnUpdate()
     {
         if (deviceContext is null) return;
 
@@ -307,17 +308,6 @@ internal unsafe class Direct3D11 : IDisposable
     /// Called from MainWindow button clicks.
     /// </summary>
     public void SetDrawObject(string name) => sceneState.SetFromButtonName(name);
-
-    #endregion
-
-    #region Helpers
-
-    private static Span<byte> CompileBytecode(string shaderName, string entryPoint, string profile)
-    {
-        string shaderFile = Path.Combine(AppContext.BaseDirectory, "Assets", shaderName);
-        Compiler.CompileFromFile(shaderFile, entryPoint, profile, out Blob blob, out _);
-        return blob.AsBytes();
-    }
 
     #endregion
 

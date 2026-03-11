@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using Vortice.DXGI;
 using Vortice.DXGI.Debug;
+using WinFormsDirect3D11Sample.Interfaces;
 using Timer = System.Windows.Forms.Timer;
 
 namespace WinFormsDirect3D11Sample;
@@ -14,7 +15,8 @@ public partial class MainWindow : Form
     private Label? labelResolution;
     private Control? leftControl;
     private Control? rightControl;
-    private Direct3D11? direct3D;
+    private IRenderer? renderer;
+    private IDrawTarget? drawTarget;
 
     private const int LabelWidth = 300;
     private const int LabelHeight = 20;
@@ -31,12 +33,12 @@ public partial class MainWindow : Form
         InitializeDirect3D();
         InitializeTimer();
 
-        this.propertyGrid.SelectedObject = this.direct3D;
+        this.propertyGrid.SelectedObject = renderer;
     }
 
     ~MainWindow()
     {
-        direct3D?.Dispose();
+        renderer?.Dispose();
     }
 
     #endregion
@@ -51,18 +53,10 @@ public partial class MainWindow : Form
 
     #region Methods
 
-    private void Button_Click(object? sender, EventArgs e)
-    {
-        if (sender is Button button)
-        {
-            direct3D?.SetDrawObject(button.Name);
-        }
-    }
-
     private void InitializeAdditionalControls()
     {
         // --- Toolbar (OCP: add new draw commands here with 1 line) ---
-        var toolbar = new DrawToolbar(this, name => direct3D?.SetDrawObject(name));
+        var toolbar = new DrawToolbar(this, name => drawTarget?.SetDrawObject(name));
         toolbar.Register("drawGrid", "Draw grid");
         toolbar.Register("drawLine", "Draw line");
         toolbar.Register("drawCube", "Draw cube");
@@ -126,8 +120,10 @@ public partial class MainWindow : Form
     {
         try
         {
-            direct3D = new Direct3D11(this, leftControl, rightControl);
+            var direct3D = new Direct3D11(this, leftControl, rightControl);
             direct3D.OnInit();
+            renderer = direct3D;
+            drawTarget = direct3D;
         }
         finally
         {
@@ -136,7 +132,6 @@ public partial class MainWindow : Form
             InfoManager?.Set();
 #endif
         }
-
     }
 
     private void InitializeTimer()
@@ -149,8 +144,8 @@ public partial class MainWindow : Form
 
     private void Timer_Tick(object? sender, EventArgs e)
     {
-        direct3D?.OnUpdate();
-        direct3D?.OnRender();
+        renderer?.OnUpdate();
+        renderer?.OnRender();
 
 #if DEBUG
         InfoManager?.PrintMessages();
@@ -169,7 +164,7 @@ public partial class MainWindow : Form
     protected override void OnClosing(CancelEventArgs e)
     {
         base.OnClosing(e);
-        direct3D?.Dispose();
+        renderer?.Dispose();
     }
 
     #endregion
