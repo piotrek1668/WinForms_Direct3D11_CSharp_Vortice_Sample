@@ -68,10 +68,7 @@ internal unsafe class Direct3D11 : IDisposable
     private float atX, atY, atZ;
     private float upX, upY = 1, upZ;
 
-    private bool drawGrid;
-    private bool drawLine;
-    private bool drawCube;
-    private bool drawText;
+    private readonly SceneState sceneState = new();
 
 #if DEBUG
     private ID3D11Debug debugInterface;
@@ -237,7 +234,7 @@ internal unsafe class Direct3D11 : IDisposable
         deviceContext.RSSetScissorRect(control.Width, control.Height);
 
         // Direct2D text
-        if (drawText)
+        if (sceneState.DrawText)
         {
             viewport.RenderTarget2D.BeginDraw();
             viewport.RenderTarget2D.Clear(Colors.CornflowerBlue);
@@ -249,7 +246,7 @@ internal unsafe class Direct3D11 : IDisposable
         }
 
         // Grid
-        if (drawGrid)
+        if (sceneState.DrawGrid)
         {
             deviceContext.IASetPrimitiveTopology(PrimitiveTopology.LineList);
             deviceContext.IASetInputLayout(inputLayoutPositionColor);
@@ -261,7 +258,7 @@ internal unsafe class Direct3D11 : IDisposable
         }
 
         // Signal/line
-        if (drawLine)
+        if (sceneState.DrawLine)
         {
             deviceContext.IASetPrimitiveTopology(PrimitiveTopology.LineStrip);
             deviceContext.IASetInputLayout(inputLayoutPositionColor);
@@ -272,7 +269,7 @@ internal unsafe class Direct3D11 : IDisposable
         }
 
         // Cube
-        if (drawCube)
+        if (sceneState.DrawCube)
         {
             deviceContext.IASetPrimitiveTopology(PrimitiveTopology.TriangleList);
             deviceContext.IASetInputLayout(inputLayoutPositionTexture);
@@ -293,7 +290,7 @@ internal unsafe class Direct3D11 : IDisposable
     {
         if (deviceContext is null) return;
 
-        if (drawGrid || drawLine)
+        if (sceneState.DrawGrid || sceneState.DrawLine)
         {
             var view = Matrix4x4.CreateLookAt(new Vector3(eyeX, eyeY, eyeZ), new Vector3(atX, atY, atZ), new Vector3(upX, upY, upZ));
             var aspect = (float)leftControl.ClientSize.Width / leftControl.ClientSize.Height;
@@ -305,7 +302,7 @@ internal unsafe class Direct3D11 : IDisposable
             deviceContext.Unmap(constantBuffer2, 0);
         }
 
-        if (drawCube)
+        if (sceneState.DrawCube)
         {
             var time = clock.ElapsedMilliseconds / 1000.0f;
             var world = Matrix4x4.CreateRotationX(time) * Matrix4x4.CreateRotationY(time * 2) * Matrix4x4.CreateRotationZ(time * .7f);
@@ -324,19 +321,11 @@ internal unsafe class Direct3D11 : IDisposable
 
     #region Draw State
 
-    public void SetDrawObject(string name)
-    {
-        drawGrid = drawLine = drawCube = drawText = false;
-
-        switch (name)
-        {
-            case "drawGrid": drawGrid = true; break;
-            case "drawLine": drawLine = true; break;
-            case "drawCube": drawCube = true; break;
-            case "drawText": drawText = true; break;
-            case "drawAll": drawGrid = drawLine = drawCube = drawText = true; break;
-        }
-    }
+    /// <summary>
+    /// Delegates draw-state changes to <see cref="SceneState"/>.
+    /// Called from MainWindow button clicks.
+    /// </summary>
+    public void SetDrawObject(string name) => sceneState.SetFromButtonName(name);
 
     #endregion
 
