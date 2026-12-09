@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Direct3D11Sample.Core/Direct3D11Sample.Core.csproj" />
+  <Project Path="WinFormsDirect3D11Sample/WinFormsDirect3D11Sample.csproj" />
+</Solution>

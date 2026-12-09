@@ -1,5 +1,5 @@
-using WinFormsDirect3D11Sample.Interfaces;
-using WinFormsDirect3D11Sample.Rendering;
+using Direct3D11Sample.Interfaces;
+using Direct3D11Sample.Rendering;
 using Timer = System.Windows.Forms.Timer;
 
 namespace WinFormsDirect3D11Sample.UI;
@@ -43,7 +43,9 @@ public partial class MainWindow : Form
     {
         base.OnShown(e);
 
-        var info = renderer.OnInit(leftControl!, rightControl!);
+        var left = new WinFormsSwapChainHost(leftControl!, stretch: true);
+        var right = new WinFormsSwapChainHost(rightControl!, stretch: false);
+        var info = renderer.OnInit(left, right);
         labelDevice!.Text = $"Device: {info.AdapterName}";
         labelFeatureLevel!.Text = $"Feature level: {info.FeatureLevel}";
         labelResolution!.Text = $"Resolution: {info.Resolution}";

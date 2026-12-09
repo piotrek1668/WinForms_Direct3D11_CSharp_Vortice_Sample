@@ -18,5 +18,16 @@ Examples shown in tool:
 
 ---
 
-How to build?
-- Just download the solution and open in Visual Studio, build and run (I used VS2022)
+## Build and run
+
+On Windows, install the .NET 10 SDK and run:
+
+```powershell
+dotnet build WinFormsDirect3D11Sample.slnx
+dotnet run --project WinFormsDirect3D11Sample/WinFormsDirect3D11Sample.csproj
+```
+
+In Visual Studio, open `WinFormsDirect3D11Sample.slnx` and select `WinFormsDirect3D11Sample` as the startup project.
+
+- `Direct3D11Sample.Core` contains the renderer, demo scene, shaders, and textures.
+- `WinFormsDirect3D11Sample` hosts the scene in two WinForms controls and connects each control to its DXGI swap chain.
