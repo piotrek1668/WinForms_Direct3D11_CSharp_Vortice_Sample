@@ -1,0 +1,8 @@
+{
+  "profiles": {
+    "Direct3D11Sample.WinForms": {
+      "commandName": "Project",
+      "nativeDebugging": true
+    }
+  }
+}
