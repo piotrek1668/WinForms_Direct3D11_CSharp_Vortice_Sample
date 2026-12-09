@@ -84,7 +84,19 @@ internal sealed class SwapChainManager : IDisposable
         bufferSize = size;
     }
 
-    public void Present() => swapChain.Present(1, PresentFlags.None).CheckError();
+    public void Present(bool waitForVBlank)
+    {
+        var result = waitForVBlank
+            ? swapChain.Present(1, PresentFlags.None)
+            : swapChain.Present(0, PresentFlags.DoNotWait);
+
+        if (!waitForVBlank && result.Code == Vortice.DXGI.ResultCode.WasStillDrawing.Code)
+        {
+            return;
+        }
+
+        result.CheckError();
+    }
 
     public void Dispose()
     {

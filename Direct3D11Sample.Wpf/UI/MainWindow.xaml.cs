@@ -10,7 +10,10 @@ public partial class MainWindow : Window
 {
     private readonly IDrawTarget drawTarget;
     private readonly IRenderer renderer;
-    private readonly DispatcherTimer timer;
+    private readonly DispatcherTimer frameTimer = new(DispatcherPriority.Render)
+    {
+        Interval = TimeSpan.FromMilliseconds(15)
+    };
     private bool initialized;
 
     public MainWindow()
@@ -19,11 +22,9 @@ public partial class MainWindow : Window
 
         var scene = new DemoScene();
         drawTarget = scene.DrawTarget;
-        renderer = scene.CreateRenderer();
+        renderer = scene.CreateRenderer(waitForVBlank: false);
         DrawCommands.ItemsSource = drawTarget.Commands;
-
-        timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(20) };
-        timer.Tick += RenderFrame;
+        frameTimer.Tick += RenderFrame;
     }
 
     protected override void OnContentRendered(EventArgs e)
@@ -39,7 +40,7 @@ public partial class MainWindow : Window
             var info = renderer.OnInit(LeftViewport, RightViewport);
             DeviceInfo.Text = $"Device: {info.AdapterName}  |  Feature level: {info.FeatureLevel}  |  Resolution: {info.Resolution}";
             initialized = true;
-            timer.Start();
+            frameTimer.Start();
         }
         catch
         {
@@ -50,8 +51,8 @@ public partial class MainWindow : Window
 
     protected override void OnClosed(EventArgs e)
     {
-        timer.Stop();
-        timer.Tick -= RenderFrame;
+        frameTimer.Stop();
+        frameTimer.Tick -= RenderFrame;
         renderer.Dispose();
         LeftViewport.Dispose();
         RightViewport.Dispose();
@@ -60,7 +61,7 @@ public partial class MainWindow : Window
 
     private void RenderFrame(object? sender, EventArgs e)
     {
-        if (WindowState != WindowState.Minimized)
+        if (IsVisible && WindowState != WindowState.Minimized)
         {
             renderer.OnRender();
         }

@@ -16,5 +16,11 @@ public sealed class DemoScene
     public CameraSettings Camera { get; } = new();
     public IDrawTarget DrawTarget => sceneState;
 
-    public IRenderer CreateRenderer() => new Direct3D11(Camera, sceneState, layers);
+    /// <summary>Creates a renderer for this demo scene.</summary>
+    /// <param name="waitForVBlank">
+    /// Use synchronized presentation. Set to false when the host already supplies a frame callback
+    /// and presentation should skip a busy frame instead of blocking the UI thread.
+    /// </param>
+    public IRenderer CreateRenderer(bool waitForVBlank = true)
+        => new Direct3D11(Camera, sceneState, layers, waitForVBlank);
 }

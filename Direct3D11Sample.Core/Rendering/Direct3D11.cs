@@ -9,7 +9,8 @@ using Vortice.Mathematics;
 
 namespace Direct3D11Sample.Rendering;
 
-internal sealed class Direct3D11(CameraSettings camera, ISceneVisibility visibility, IReadOnlyList<SceneLayer> layers)
+internal sealed class Direct3D11(
+    CameraSettings camera, ISceneVisibility visibility, IReadOnlyList<SceneLayer> layers, bool waitForVBlank)
     : IRenderer
 {
     private ISwapChainHost leftHost = null!;
@@ -44,7 +45,8 @@ internal sealed class Direct3D11(CameraSettings camera, ISceneVisibility visibil
 #if DEBUG
         if (D3D11.SdkLayersAvailable())
         {
-            debugInterface = device.QueryInterface<ID3D11Debug>();
+            if (Environment.GetEnvironmentVariable("D3D11_REPORT_LIVE_OBJECTS") == "1")
+                debugInterface = device.QueryInterface<ID3D11Debug>();
             if (DXGI.DXGIGetDebugInterface1<IDXGIInfoQueue>(out var queue).Success)
                 infoManager = new DxgiInfoManager(queue);
         }
@@ -99,7 +101,7 @@ internal sealed class Direct3D11(CameraSettings camera, ISceneVisibility visibil
         foreach (var layer in sceneLayers)
             layer.Draw(in frame, visibility);
 
-        viewport.Present();
+        viewport.Present(waitForVBlank);
     }
 
     public void Dispose()
@@ -119,12 +121,13 @@ internal sealed class Direct3D11(CameraSettings camera, ISceneVisibility visibil
 
         deviceContext?.Flush();
         deviceContext?.Dispose();
+        device?.Dispose();
 #if DEBUG
-        debugInterface?.ReportLiveDeviceObjects(ReportLiveDeviceObjectFlags.Summary);
+        // The reporter itself keeps the device alive until the report is complete.
+        debugInterface?.ReportLiveDeviceObjects(ReportLiveDeviceObjectFlags.Detail | ReportLiveDeviceObjectFlags.IgnoreInternal);
         debugInterface?.Dispose();
         infoManager?.PrintMessages();
         infoManager?.Dispose();
 #endif
-        device?.Dispose();
     }
 }
