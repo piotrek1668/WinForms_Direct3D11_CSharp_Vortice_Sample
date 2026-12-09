@@ -1,37 +1,27 @@
-# Direct3D 11 examples for WinForms, WPF, and WinUI 3
+# Direct3D 11 desktop samples in C#
 
-All three starters use [Vortice.Direct3D11](https://github.com/amerkoleci/Vortice.Windows) to draw the same sample scene.
+See how to embed a Direct3D 11 renderer in **WinForms, WPF, or WinUI 3**. All three starters use the same [Vortice.Windows](https://github.com/amerkoleci/Vortice.Windows) renderer and show a line grid, a multicolor line, a rotating textured cube, and Direct2D/DirectWrite text.
 
-Some code parts are taken from: https://github.com/amerkoleci/Vortice.Windows.Samples. Thank you.
+![WinForms demo with two Direct3D 11 viewports](https://user-images.githubusercontent.com/4056411/226169421-81fdd65d-ae5e-401c-aff6-8972241a5058.png)
 
----
+## Quick start
 
-Examples shown in tool:
-- Grid of lines
-- Text (DirectWrite, Direct2D)
-- Cube (Textured)
-- Line (Multicolor)
-
----
-
-![image](https://user-images.githubusercontent.com/4056411/226169421-81fdd65d-ae5e-401c-aff6-8972241a5058.png)
-
----
-
-## Build and run
-
-On Windows, install the .NET 10 SDK and run:
+Use Windows x64 and the .NET 10 SDK:
 
 ```powershell
 dotnet build Direct3D11Sample.slnx
-dotnet run --project Direct3D11Sample.WinForms/Direct3D11Sample.WinForms.csproj
-dotnet run --project Direct3D11Sample.Wpf/Direct3D11Sample.Wpf.csproj
-dotnet run --project Direct3D11Sample.WinUI/Direct3D11Sample.WinUI.csproj
+dotnet run --project Direct3D11Sample.WinForms
 ```
 
-In Visual Studio, open `Direct3D11Sample.slnx` and choose a starter as the startup project. Select a draw command to display a sample, or choose **Draw all**.
+To try WPF or WinUI, substitute `Direct3D11Sample.Wpf` or `Direct3D11Sample.WinUI` in the run command. In Visual Studio, open [Direct3D11Sample.slnx](Direct3D11Sample.slnx) and choose a starter as the startup project. Click **Draw all** to see the full scene.
 
-- `Direct3D11Sample.Core` contains the renderer, demo scene, shaders, and textures.
-- `Direct3D11Sample.WinForms` hosts the scene in two WinForms controls and connects each control to its DXGI swap chain.
-- `Direct3D11Sample.Wpf` hosts the same scene in two native child windows using WPF's `HwndHost`. Keep WPF controls outside the viewport area, since WPF cannot draw over the hosted child windows.
-- `Direct3D11Sample.WinUI` uses two `SwapChainPanel` controls. It runs unpackaged on x64 and carries the Windows App SDK runtime in its build output.
+## Where to start
+
+- [Core](Direct3D11Sample.Core/) — shared renderer, scene, shaders, and textures. Start in [DemoScene.cs](Direct3D11Sample.Core/Rendering/DemoScene.cs) to add a draw command.
+- [WinForms](Direct3D11Sample.WinForms/) — renders into standard WinForms controls.
+- [WPF](Direct3D11Sample.Wpf/) — hosts native render surfaces with `HwndHost`.
+- [WinUI 3](Direct3D11Sample.WinUI/) — renders into `SwapChainPanel` controls. The unpackaged x64 build includes the Windows App SDK runtime.
+
+For D3D11 resource diagnostics, set `D3D11_REPORT_LIVE_OBJECTS=1` before launching a Debug build with the debug layer available.
+
+Parts of the renderer are based on [Vortice.Windows.Samples](https://github.com/amerkoleci/Vortice.Windows.Samples). See the [MIT license](LICENSE.txt).
