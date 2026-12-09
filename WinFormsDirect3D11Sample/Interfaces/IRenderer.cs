@@ -22,6 +22,9 @@ namespace WinFormsDirect3D11Sample.Interfaces
     /// </summary>
     public interface IDrawTarget
     {
+        IReadOnlyList<DrawCommand> Commands { get; }
         void SetDrawObject(string name);
     }
+
+    public sealed record DrawCommand(string Name, string Label);
 }

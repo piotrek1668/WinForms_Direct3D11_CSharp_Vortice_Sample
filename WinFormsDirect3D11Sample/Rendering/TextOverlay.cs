@@ -1,12 +1,19 @@
 using Vortice.Direct2D1;
 using Vortice.DirectWrite;
 using Vortice.Mathematics;
+using WinFormsDirect3D11Sample.Interfaces;
 using Size = System.Drawing.Size;
 
 namespace WinFormsDirect3D11Sample.Rendering;
 
-internal sealed class TextOverlay : IDisposable
+internal sealed class TextOverlay : ISceneLayer
 {
+    private const string Text = "drawText";
+
+    // This layer clears the target via Direct2D before the geometry passes.
+    internal static SceneLayer Registration { get; } = new(
+        [new DrawCommand(Text, "Draw text")], _ => new TextOverlay(), DrawOrder: -1);
+
     private readonly IDWriteTextFormat format;
 
     public TextOverlay()
@@ -25,7 +32,13 @@ internal sealed class TextOverlay : IDisposable
         }
     }
 
-    public void Draw(ID2D1RenderTarget target, Size size, Color4 color)
+    public void Draw(in SceneFrame frame, SceneState selection)
+    {
+        if (selection.IsVisible(Text))
+            DrawText(frame.Target, frame.Size, frame.IsLeftViewport ? Colors.Orange : Colors.YellowGreen);
+    }
+
+    private void DrawText(ID2D1RenderTarget target, Size size, Color4 color)
     {
         using var brush = target.CreateSolidColorBrush(color);
         var height = size.Height / 5;

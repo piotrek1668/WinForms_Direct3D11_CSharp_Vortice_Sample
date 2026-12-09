@@ -9,7 +9,8 @@ using WinFormsDirect3D11Sample.Interfaces;
 
 namespace WinFormsDirect3D11Sample.Rendering;
 
-public sealed class Direct3D11(CameraSettings camera, SceneState sceneState) : IRenderer, IDisposable
+internal sealed class Direct3D11(CameraSettings camera, SceneState sceneState, IReadOnlyList<SceneLayer> layers)
+    : IRenderer, IDisposable
 {
     private Control leftControl = null!;
     private Control rightControl = null!;
@@ -18,9 +19,7 @@ public sealed class Direct3D11(CameraSettings camera, SceneState sceneState) : I
     private ID2D1Factory d2dFactory = null!;
     private SwapChainManager leftViewport = null!;
     private SwapChainManager rightViewport = null!;
-    private LineRenderer lines = null!;
-    private CubeRenderer cubes = null!;
-    private TextOverlay text = null!;
+    private readonly List<ISceneLayer> sceneLayers = [];
     private Stopwatch? clock;
     private bool disposed;
 
@@ -56,9 +55,8 @@ public sealed class Direct3D11(CameraSettings camera, SceneState sceneState) : I
         leftViewport = SwapChainManager.Create(device, dxgiFactory, d2dFactory, leftControl, stretch: true);
         rightViewport = SwapChainManager.Create(device, dxgiFactory, d2dFactory, rightControl, stretch: false);
 
-        text = new TextOverlay();
-        lines = new LineRenderer(device);
-        cubes = new CubeRenderer(device);
+        foreach (var layer in layers.OrderBy(layer => layer.DrawOrder))
+            sceneLayers.Add(layer.Create(device));
 
         clock = Stopwatch.StartNew();
         return new RendererInfo(deviceResult.AdapterName, deviceResult.FeatureLevel.ToString(), deviceResult.Resolution);
@@ -70,8 +68,8 @@ public sealed class Direct3D11(CameraSettings camera, SceneState sceneState) : I
             return;
 
         var time = (float)clock.Elapsed.TotalSeconds;
-        RenderViewport(time, rightViewport, rightControl, Colors.YellowGreen, useImageTexture: false);
-        RenderViewport(time, leftViewport, leftControl, Colors.Orange, useImageTexture: true);
+        RenderViewport(time, rightViewport, rightControl, isLeftViewport: false);
+        RenderViewport(time, leftViewport, leftControl, isLeftViewport: true);
 #if DEBUG
         infoManager?.PrintMessages();
         infoManager?.Set();
@@ -82,15 +80,13 @@ public sealed class Direct3D11(CameraSettings camera, SceneState sceneState) : I
         float time,
         SwapChainManager viewport,
         Control control,
-        Color4 textBrushColor,
-        bool useImageTexture)
+        bool isLeftViewport)
     {
         var size = control.ClientSize;
         if (size.Width <= 0 || size.Height <= 0)
             return;
 
         viewport.Resize(device, deviceContext, d2dFactory, size);
-        var aspect = (float)size.Width / size.Height;
 
         // Clear
         deviceContext.ClearRenderTargetView(viewport.RenderTargetView, Colors.CornflowerBlue);
@@ -101,12 +97,9 @@ public sealed class Direct3D11(CameraSettings camera, SceneState sceneState) : I
         deviceContext.RSSetViewport(new Viewport(size.Width, size.Height));
         deviceContext.RSSetScissorRect(size.Width, size.Height);
 
-        if (sceneState.DrawText)
-            text.Draw(viewport.RenderTarget2D, size, textBrushColor);
-        if (sceneState.DrawGrid || sceneState.DrawLine)
-            lines.Draw(deviceContext, camera.GridViewProjection(aspect), sceneState.DrawGrid, sceneState.DrawLine);
-        if (sceneState.DrawCube)
-            cubes.Draw(deviceContext, camera.CubeViewProjection(aspect), time, useImageTexture);
+        var frame = new SceneFrame(deviceContext, viewport.RenderTarget2D, size, camera, time, isLeftViewport);
+        foreach (var layer in sceneLayers)
+            layer.Draw(in frame, sceneState);
 
         viewport.Present();
     }
@@ -121,9 +114,9 @@ public sealed class Direct3D11(CameraSettings camera, SceneState sceneState) : I
         leftViewport?.Dispose();
         rightViewport?.Dispose();
 
-        cubes?.Dispose();
-        lines?.Dispose();
-        text?.Dispose();
+        for (int i = sceneLayers.Count - 1; i >= 0; i--)
+            sceneLayers[i].Dispose();
+        sceneLayers.Clear();
         d2dFactory?.Dispose();
 
         deviceContext?.Flush();

@@ -4,13 +4,19 @@ using Vortice.Direct3D11;
 using Vortice.DXGI;
 using Vortice.WIC;
 using WinFormsDirect3D11Sample.Geometry;
+using WinFormsDirect3D11Sample.Interfaces;
 using WinFormsDirect3D11Sample.TextureLoading;
 using Color = Vortice.Mathematics.Color;
 
 namespace WinFormsDirect3D11Sample.Rendering;
 
-internal sealed class CubeRenderer : IDisposable
+internal sealed class CubeRenderer : ISceneLayer
 {
+    private const string Cube = "drawCube";
+
+    internal static SceneLayer Registration { get; } = new(
+        [new DrawCommand(Cube, "Draw cube")], device => new CubeRenderer(device));
+
     private readonly ShaderPipeline pipeline = null!;
     private readonly MatrixBuffer transform = null!;
     private readonly ID3D11SamplerState sampler = null!;
@@ -39,7 +45,13 @@ internal sealed class CubeRenderer : IDisposable
         }
     }
 
-    public void Draw(ID3D11DeviceContext1 context, Matrix4x4 viewProjection, float time, bool useImageTexture)
+    public void Draw(in SceneFrame frame, SceneState selection)
+    {
+        if (selection.IsVisible(Cube))
+            DrawCube(frame.Context, frame.Camera.CubeViewProjection(frame.Aspect), frame.Time, frame.IsLeftViewport);
+    }
+
+    private void DrawCube(ID3D11DeviceContext1 context, Matrix4x4 viewProjection, float time, bool useImageTexture)
     {
         var world = Matrix4x4.CreateRotationX(time) * Matrix4x4.CreateRotationY(time * 2) * Matrix4x4.CreateRotationZ(time * .7f);
         var cube = useImageTexture ? image : checkerboard;

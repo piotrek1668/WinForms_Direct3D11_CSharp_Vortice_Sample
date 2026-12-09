@@ -2,11 +2,19 @@ using System.Numerics;
 using Vortice.Direct3D;
 using Vortice.Direct3D11;
 using WinFormsDirect3D11Sample.Geometry;
+using WinFormsDirect3D11Sample.Interfaces;
 
 namespace WinFormsDirect3D11Sample.Rendering;
 
-internal sealed class LineRenderer : IDisposable
+internal sealed class LineRenderer : ISceneLayer
 {
+    private const string Grid = "drawGrid";
+    private const string Signal = "drawLine";
+
+    internal static SceneLayer Registration { get; } = new(
+        [new DrawCommand(Grid, "Draw grid"), new DrawCommand(Signal, "Draw line")],
+        device => new LineRenderer(device));
+
     private readonly ShaderPipeline pipeline = null!;
     private readonly ID3D11Buffer gridBuffer = null!;
     private readonly ID3D11Buffer signalBuffer = null!;
@@ -34,7 +42,15 @@ internal sealed class LineRenderer : IDisposable
         }
     }
 
-    public void Draw(ID3D11DeviceContext1 context, Matrix4x4 viewProjection, bool drawGrid, bool drawSignal)
+    public void Draw(in SceneFrame frame, SceneState selection)
+    {
+        bool drawGrid = selection.IsVisible(Grid);
+        bool drawSignal = selection.IsVisible(Signal);
+        if (drawGrid || drawSignal)
+            DrawLines(frame.Context, frame.Camera.GridViewProjection(frame.Aspect), drawGrid, drawSignal);
+    }
+
+    private void DrawLines(ID3D11DeviceContext1 context, Matrix4x4 viewProjection, bool drawGrid, bool drawSignal)
     {
         pipeline.Bind(context);
         transform.Write(context, viewProjection);

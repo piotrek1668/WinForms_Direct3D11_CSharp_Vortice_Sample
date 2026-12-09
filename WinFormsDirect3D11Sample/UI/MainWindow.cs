@@ -63,11 +63,8 @@ public partial class MainWindow : Form
     private void InitializeAdditionalControls()
     {
         var toolbar = new DrawToolbar(this, name => drawTarget.SetDrawObject(name));
-        toolbar.Register("drawGrid", "Draw grid");
-        toolbar.Register("drawLine", "Draw line");
-        toolbar.Register("drawCube", "Draw cube");
-        toolbar.Register("drawText", "Draw text");
-        toolbar.Register("drawAll", "Draw all");
+        foreach (var command in drawTarget.Commands)
+            toolbar.Register(command.Name, command.Label);
 
         // --- Info labels ---
         var labelInformation = new Label
