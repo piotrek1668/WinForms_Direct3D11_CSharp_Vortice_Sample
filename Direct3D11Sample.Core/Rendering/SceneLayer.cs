@@ -1,7 +1,7 @@
 using System.Drawing;
+using Direct3D11Sample.Interfaces;
 using Vortice.Direct2D1;
 using Vortice.Direct3D11;
-using Direct3D11Sample.Interfaces;
 
 namespace Direct3D11Sample.Rendering;
 

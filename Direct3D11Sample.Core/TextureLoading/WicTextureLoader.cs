@@ -1,14 +1,12 @@
-﻿using Vortice.Direct3D11;
+﻿using Direct3D11Sample.Interfaces;
+using Vortice.Direct3D11;
 using Vortice.DXGI;
 using Vortice.WIC;
-using Direct3D11Sample.Interfaces;
 
 namespace Direct3D11Sample.TextureLoading;
 
 /// <summary>
 /// Loads textures from disk using WIC and creates Direct3D resources.
-/// Single Responsibility: Orchestrates texture loading.
-/// Dependency Inversion: Depends on interfaces, not concrete implementations.
 /// </summary>
 public class WicTextureLoader : ITextureLoader
 {

@@ -1,11 +1,11 @@
 using System.Numerics;
+using Direct3D11Sample.Geometry;
+using Direct3D11Sample.Interfaces;
+using Direct3D11Sample.TextureLoading;
 using Vortice.Direct3D;
 using Vortice.Direct3D11;
 using Vortice.DXGI;
 using Vortice.WIC;
-using Direct3D11Sample.Geometry;
-using Direct3D11Sample.Interfaces;
-using Direct3D11Sample.TextureLoading;
 using Color = Vortice.Mathematics.Color;
 
 namespace Direct3D11Sample.Rendering;

@@ -39,7 +39,7 @@ public class DxgiInfoManager : IDisposable
         {
             if (disposing)
             {
-                this.infoQueue?.Dispose();
+                infoQueue?.Dispose();
                 this.infoQueue = null;
             }
 
@@ -50,19 +50,21 @@ public class DxgiInfoManager : IDisposable
     /// <summary>
     /// Prints the messages from the info queue.
     /// </summary>
-    /// <returns>Returns a list with messages.</returns>
     public void PrintMessages()
     {
-        if (this.infoQueue == null) return;
+        if (infoQueue is null)
+        {
+            return;
+        }
 
-        var end = this.infoQueue.GetNumStoredMessages(DXGI.DebugAll);
+        var end = infoQueue.GetNumStoredMessages(DXGI.DebugAll);
 
-        if ((end > 0) && (this.next < end))
+        if (next < end)
         {
             Debug.WriteLine("\n--- BEGIN DXGI INFO MANAGER MESSAGES ---");
-            for (ulong i = this.next; i < end; i++)
+            for (ulong i = next; i < end; i++)
             {
-                var message = this.infoQueue.GetMessage(DXGI.DebugAll, i);
+                var message = infoQueue.GetMessage(DXGI.DebugAll, i);
                 Debug.WriteLine(message.Description);
             }
 
@@ -75,7 +77,10 @@ public class DxgiInfoManager : IDisposable
     /// </summary>
     public void Set()
     {
-        if (this.infoQueue == null) return;
-        this.next = this.infoQueue.GetNumStoredMessages(DXGI.DebugAll);
+        if (infoQueue is null)
+        {
+            return;
+        }
+        next = infoQueue.GetNumStoredMessages(DXGI.DebugAll);
     }
 }

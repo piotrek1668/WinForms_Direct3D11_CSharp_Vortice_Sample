@@ -4,7 +4,6 @@ namespace Direct3D11Sample.Interfaces;
 
 /// <summary>
 /// Validates if a pixel format is supported by a Direct3D device.
-/// Implements Dependency Inversion - abstracts device capability checking.
 /// </summary>
 public interface IFormatValidator
 {

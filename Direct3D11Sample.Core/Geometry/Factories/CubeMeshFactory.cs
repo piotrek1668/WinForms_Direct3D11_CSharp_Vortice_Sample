@@ -38,9 +38,9 @@ public class CubeMeshFactory : IMeshFactory<VertexPositionNormalTexture>
             Vector2.Zero,
         };
 
-        Vector3 tsize = new Vector3(_size) / 2.0f;
+        Vector3 halfSize = new Vector3(_size) / 2.0f;
 
-        int vbase = 0;
+        int firstVertexIndex = 0;
         for (int i = 0; i < CubeFaceCount; i++)
         {
             Vector3 normal = faceNormals[i];
@@ -50,36 +50,36 @@ public class CubeMeshFactory : IMeshFactory<VertexPositionNormalTexture>
             Vector3 side2 = Vector3.Cross(normal, side1);
 
             // Six indices (two triangles) per face
-            indices.Add((ushort)(vbase + 0));
-            indices.Add((ushort)(vbase + 1));
-            indices.Add((ushort)(vbase + 2));
+            indices.Add((ushort)(firstVertexIndex));
+            indices.Add((ushort)(firstVertexIndex + 1));
+            indices.Add((ushort)(firstVertexIndex + 2));
 
-            indices.Add((ushort)(vbase + 0));
-            indices.Add((ushort)(vbase + 2));
-            indices.Add((ushort)(vbase + 3));
+            indices.Add((ushort)(firstVertexIndex));
+            indices.Add((ushort)(firstVertexIndex + 2));
+            indices.Add((ushort)(firstVertexIndex + 3));
 
             // Four vertices per face
             vertices.Add(new VertexPositionNormalTexture(
-                (normal - side1 - side2) * tsize,
+                (normal - side1 - side2) * halfSize,
                 normal,
                 textureCoordinates[0]));
 
             vertices.Add(new VertexPositionNormalTexture(
-                (normal - side1 + side2) * tsize,
+                (normal - side1 + side2) * halfSize,
                 normal,
                 textureCoordinates[1]));
 
             vertices.Add(new VertexPositionNormalTexture(
-                (normal + side1 + side2) * tsize,
+                (normal + side1 + side2) * halfSize,
                 normal,
                 textureCoordinates[2]));
 
             vertices.Add(new VertexPositionNormalTexture(
-                (normal + side1 - side2) * tsize,
+                (normal + side1 - side2) * halfSize,
                 normal,
                 textureCoordinates[3]));
 
-            vbase += 4;
+            firstVertexIndex += 4;
         }
 
         return new MeshData<VertexPositionNormalTexture>(vertices.ToArray(), indices.ToArray());

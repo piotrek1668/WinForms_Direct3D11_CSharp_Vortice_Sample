@@ -1,6 +1,6 @@
 ﻿using System.Numerics;
-using Vortice.Mathematics;
 using Direct3D11Sample.Interfaces;
+using Vortice.Mathematics;
 
 namespace Direct3D11Sample.Geometry.Factories;
 
@@ -9,26 +9,26 @@ namespace Direct3D11Sample.Geometry.Factories;
 /// </summary>
 public class SignalMeshFactory : IMeshFactory<VertexPositionColor>
 {
-    private const float ZIndex = 0.0f;
+    private const float PlaneZ = 0.0f;
 
     public MeshData<VertexPositionColor> Create()
     {
-        var colorYellow = Colors.Black;
-        var colorRed = Colors.Yellow;
+        var black = Colors.Black;
+        var yellow = Colors.Yellow;
 
-        VertexPositionColor[] signalVertices = new[]
-        {
-            new VertexPositionColor(new Vector3(-1.0f, -0.5f, ZIndex), colorYellow),
-            new VertexPositionColor(new Vector3(-0.75f, -0.2f, ZIndex), colorYellow),
-            new VertexPositionColor(new Vector3(-0.2f, -0.1f, ZIndex), colorYellow),
-            new VertexPositionColor(new Vector3(-0.1f, 0.2f, ZIndex), colorYellow),
-            new VertexPositionColor(new Vector3(0.2f, -0.25f, ZIndex), colorYellow),
-            new VertexPositionColor(new Vector3(0.25f, 0.37f, ZIndex), colorRed),
-            new VertexPositionColor(new Vector3(0.37f, -0.5f, ZIndex), colorRed),
-            new VertexPositionColor(new Vector3(0.5f, -0.6f, ZIndex), colorRed),
-            new VertexPositionColor(new Vector3(0.6f, 0.8f, ZIndex), colorRed),
-            new VertexPositionColor(new Vector3(0.8f, 1.0f, ZIndex), colorRed)
-        };
+        VertexPositionColor[] signalVertices =
+        [
+            new VertexPositionColor(new Vector3(-1.0f, -0.5f, PlaneZ), black),
+            new VertexPositionColor(new Vector3(-0.75f, -0.2f, PlaneZ), black),
+            new VertexPositionColor(new Vector3(-0.2f, -0.1f, PlaneZ), black),
+            new VertexPositionColor(new Vector3(-0.1f, 0.2f, PlaneZ), black),
+            new VertexPositionColor(new Vector3(0.2f, -0.25f, PlaneZ), black),
+            new VertexPositionColor(new Vector3(0.25f, 0.37f, PlaneZ), yellow),
+            new VertexPositionColor(new Vector3(0.37f, -0.5f, PlaneZ), yellow),
+            new VertexPositionColor(new Vector3(0.5f, -0.6f, PlaneZ), yellow),
+            new VertexPositionColor(new Vector3(0.6f, 0.8f, PlaneZ), yellow),
+            new VertexPositionColor(new Vector3(0.8f, 1.0f, PlaneZ), yellow)
+        ];
 
         return new MeshData<VertexPositionColor>(signalVertices);
     }

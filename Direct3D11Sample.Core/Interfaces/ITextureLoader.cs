@@ -4,7 +4,6 @@ namespace Direct3D11Sample.Interfaces;
 
 /// <summary>
 /// Loads textures from files and creates Direct3D texture resources.
-/// Uses composition and Dependency Injection for SOLID compliance.
 /// </summary>
 public interface ITextureLoader
 {

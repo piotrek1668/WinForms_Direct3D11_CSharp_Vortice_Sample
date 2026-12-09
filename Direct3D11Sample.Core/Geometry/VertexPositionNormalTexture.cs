@@ -11,11 +11,12 @@ public readonly struct VertexPositionNormalTexture(Vector3 position, Vector3 nor
 {
     public static readonly unsafe int SizeInBytes = sizeof(VertexPositionNormalTexture);
 
-    public static readonly InputElementDescription[] InputElements = {
+    public static readonly InputElementDescription[] InputElements =
+    [
         new("POSITION", 0, Format.R32G32B32_Float, 0, 0),
         new("NORMAL", 0, Format.R32G32B32_Float, 12, 0),
         new("TEXCOORD", 0, Format.R32G32_Float, 24, 0)
-    };
+    ];
 
     public readonly Vector3 Position = position;
     public readonly Vector3 Normal = normal;

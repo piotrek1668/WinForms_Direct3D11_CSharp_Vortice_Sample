@@ -6,8 +6,6 @@ namespace WinFormsDirect3D11Sample.UI;
 
 public partial class MainWindow : Form
 {
-    #region Fields and Constants
-
     private Label? labelDevice;
     private Label? labelFeatureLevel;
     private Label? labelResolution;
@@ -21,10 +19,6 @@ public partial class MainWindow : Form
     private const int LabelWidth = 300;
     private const int LabelHeight = 20;
     private const int Offset = 5;
-
-    #endregion
-
-    #region Constructors and Destructors
 
     public MainWindow(IRenderer renderer, IDrawTarget drawTarget, CameraSettings camera)
     {
@@ -58,46 +52,40 @@ public partial class MainWindow : Form
         base.OnFormClosed(e);
     }
 
-    #endregion
-
-    #region Methods
-
     private void InitializeAdditionalControls()
     {
-        var toolbar = new DrawToolbar(this, name => drawTarget.SetDrawObject(name));
+        var toolbar = new DrawToolbar(this, drawTarget.SetDrawObject);
         foreach (var command in drawTarget.Commands)
             toolbar.Register(command.Name, command.Label);
 
-        // --- Info labels ---
         var labelInformation = new Label
         {
-            Text = @"Device informations:",
+            Text = "Device information:",
             Size = new Size(LabelWidth, LabelHeight),
             Location = new Point(10, toolbar.Bottom)
         };
 
         labelDevice = new Label
         {
-            Text = @"Device: ",
+            Text = "Device: ",
             Size = new Size(LabelWidth, LabelHeight),
             Location = new Point(10, labelInformation.Bottom + Offset)
         };
 
         labelFeatureLevel = new Label
         {
-            Text = @"Feature level: ",
+            Text = "Feature level: ",
             Size = new Size(LabelWidth, LabelHeight),
             Location = new Point(10, labelDevice.Bottom + Offset)
         };
 
         labelResolution = new Label
         {
-            Text = @"Resolution: ",
+            Text = "Resolution: ",
             Size = new Size(LabelWidth, LabelHeight),
             Location = new Point(10, labelFeatureLevel.Bottom + Offset)
         };
 
-        // --- Render controls ---
         var viewports = new TableLayoutPanel
         {
             ColumnCount = 2,
@@ -128,6 +116,4 @@ public partial class MainWindow : Form
         if (WindowState != FormWindowState.Minimized)
             renderer.OnRender();
     }
-
-    #endregion
 }

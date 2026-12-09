@@ -1,8 +1,8 @@
 using System.Numerics;
-using Vortice.Direct3D;
-using Vortice.Direct3D11;
 using Direct3D11Sample.Geometry;
 using Direct3D11Sample.Interfaces;
+using Vortice.Direct3D;
+using Vortice.Direct3D11;
 
 namespace Direct3D11Sample.Rendering;
 

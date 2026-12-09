@@ -4,7 +4,6 @@ namespace Direct3D11Sample.Interfaces;
 
 /// <summary>
 /// Handles pixel format conversion and bitmap processing.
-/// Single Responsibility: Only processes and converts pixel data.
 /// </summary>
 public interface IBitmapProcessor
 {

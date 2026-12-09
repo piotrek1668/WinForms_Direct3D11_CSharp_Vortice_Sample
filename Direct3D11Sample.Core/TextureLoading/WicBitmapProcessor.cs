@@ -1,5 +1,5 @@
-﻿using Vortice.WIC;
-using Direct3D11Sample.Interfaces;
+﻿using Direct3D11Sample.Interfaces;
+using Vortice.WIC;
 
 namespace Direct3D11Sample.TextureLoading;
 
@@ -28,72 +28,28 @@ public class WicBitmapProcessor : IBitmapProcessor
             throw new ArgumentException("Target dimensions must be positive");
 
         var sourceSize = frame.Size;
-        var sourcePixelFormat = frame.PixelFormat;
-        var sizeInBytes = rowPitch * targetHeight;
-        var pixels = new byte[sizeInBytes];
-
-        // No conversion or resize needed
-        if (targetPixelFormat == sourcePixelFormat &&
-            sourceSize.Width == targetWidth &&
-            sourceSize.Height == targetHeight)
+        if (sourceSize.Width == targetWidth && sourceSize.Height == targetHeight)
         {
-            frame.CopyPixels((uint)rowPitch, pixels);
-            return pixels;
+            return ReadPixels(frame, targetPixelFormat, rowPitch);
         }
 
-        // Resize needed
-        if (sourceSize.Width != targetWidth || sourceSize.Height != targetHeight)
-        {
-            return ProcessWithResize(frame, targetWidth, targetHeight, targetPixelFormat, rowPitch);
-        }
-
-        // Format conversion only
-        return ProcessFormatConversion(frame, targetPixelFormat, rowPitch);
-    }
-
-    private byte[] ProcessWithResize(
-        IWICBitmapFrameDecode frame,
-        int targetWidth,
-        int targetHeight,
-        Guid targetPixelFormat,
-        int rowPitch)
-    {
         using var scaler = _wicFactory.CreateBitmapScaler();
         scaler.Initialize(frame, (uint)targetWidth, (uint)targetHeight, BitmapInterpolationMode.Fant);
-
-        var scalerPixelFormat = scaler.PixelFormat;
-        var sizeInBytes = rowPitch * targetHeight;
-        var pixels = new byte[sizeInBytes];
-
-        if (targetPixelFormat == scalerPixelFormat)
-        {
-            scaler.CopyPixels((uint)rowPitch, pixels);
-            return pixels;
-        }
-
-        return ConvertFormat(scaler, targetPixelFormat, rowPitch);
+        return ReadPixels(scaler, targetPixelFormat, rowPitch);
     }
 
-    private byte[] ProcessFormatConversion(
-        IWICBitmapFrameDecode frame,
-        Guid targetPixelFormat,
-        int rowPitch)
-    {
-        var sourcePixelFormat = frame.PixelFormat;
-        var size = frame.Size;
-        var sizeInBytes = rowPitch * size.Height;
-        var pixels = new byte[sizeInBytes];
-
-        return ConvertFormat(frame, targetPixelFormat, rowPitch);
-    }
-
-    private byte[] ConvertFormat(
+    private byte[] ReadPixels(
         IWICBitmapSource source,
         Guid targetPixelFormat,
         int rowPitch)
     {
-        using var converter = _wicFactory.CreateFormatConverter();
         var sourcePixelFormat = source.PixelFormat;
+        if (sourcePixelFormat == targetPixelFormat)
+        {
+            return CopyPixels(source, rowPitch);
+        }
+
+        using var converter = _wicFactory.CreateFormatConverter();
 
         if (!converter.CanConvert(sourcePixelFormat, targetPixelFormat))
             throw new InvalidOperationException(
@@ -102,11 +58,13 @@ public class WicBitmapProcessor : IBitmapProcessor
         converter.Initialize(source, targetPixelFormat, BitmapDitherType.ErrorDiffusion,
             null, 0, BitmapPaletteType.MedianCut);
 
-        var size = source.Size;
-        var sizeInBytes = rowPitch * size.Height;
-        var pixels = new byte[sizeInBytes];
-        converter.CopyPixels((uint)rowPitch, pixels);
+        return CopyPixels(converter, rowPitch);
+    }
 
+    private static byte[] CopyPixels(IWICBitmapSource source, int rowPitch)
+    {
+        var pixels = new byte[checked(rowPitch * source.Size.Height)];
+        source.CopyPixels((uint)rowPitch, pixels);
         return pixels;
     }
 }

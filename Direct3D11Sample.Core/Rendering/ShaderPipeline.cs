@@ -2,117 +2,91 @@ using Vortice.D3DCompiler;
 using Vortice.Direct3D;
 using Vortice.Direct3D11;
 
-namespace Direct3D11Sample.Rendering
+namespace Direct3D11Sample.Rendering;
+
+/// <summary>
+/// Encapsulates a matched vertex shader, pixel shader, and input layout
+/// compiled from a single HLSL file.
+/// </summary>
+public sealed class ShaderPipeline : IDisposable
 {
-    /// <summary>
-    /// Encapsulates a matched vertex shader, pixel shader, and input layout
-    /// compiled from a single HLSL file.
-    /// Single responsibility: shader compilation and pipeline binding for one shader pair.
-    /// </summary>
-    public sealed class ShaderPipeline : IDisposable
+    public ID3D11VertexShader VertexShader { get; }
+    public ID3D11PixelShader PixelShader { get; }
+    public ID3D11InputLayout InputLayout { get; }
+
+    private ShaderPipeline(
+        ID3D11VertexShader vertexShader,
+        ID3D11PixelShader pixelShader,
+        ID3D11InputLayout inputLayout)
     {
-        #region Properties
+        VertexShader = vertexShader;
+        PixelShader = pixelShader;
+        InputLayout = inputLayout;
+    }
 
-        public ID3D11VertexShader VertexShader { get; }
-        public ID3D11PixelShader PixelShader { get; }
-        public ID3D11InputLayout InputLayout { get; }
+    /// <summary>
+    /// Compiles VS and PS from <paramref name="hlslFile"/> and creates the matching input layout.
+    /// Assumes entry points "VSMain" / "PSMain" and shader models "vs_4_0" / "ps_4_0".
+    /// </summary>
+    public static ShaderPipeline Create(
+        ID3D11Device1 device,
+        string hlslFile,
+        InputElementDescription[] inputElements)
+    {
+        Span<byte> vsBytes = CompileBytecode(hlslFile, "VSMain", "vs_4_0");
+        Span<byte> psBytes = CompileBytecode(hlslFile, "PSMain", "ps_4_0");
 
-        #endregion
-
-        #region Constructor (private — use factory method)
-
-        private ShaderPipeline(
-            ID3D11VertexShader vertexShader,
-            ID3D11PixelShader pixelShader,
-            ID3D11InputLayout inputLayout)
+        var vertexShader = device.CreateVertexShader(vsBytes);
+        try
         {
-            VertexShader = vertexShader;
-            PixelShader = pixelShader;
-            InputLayout = inputLayout;
-        }
-
-        #endregion
-
-        #region Factory
-
-        /// <summary>
-        /// Compiles VS and PS from <paramref name="hlslFile"/> and creates the matching input layout.
-        /// Assumes entry points "VSMain" / "PSMain" and shader models "vs_4_0" / "ps_4_0".
-        /// </summary>
-        public static ShaderPipeline Create(
-            ID3D11Device1 device,
-            string hlslFile,
-            InputElementDescription[] inputElements)
-        {
-            Span<byte> vsBytes = CompileBytecode(hlslFile, "VSMain", "vs_4_0");
-            Span<byte> psBytes = CompileBytecode(hlslFile, "PSMain", "ps_4_0");
-
-            var vertexShader = device.CreateVertexShader(vsBytes);
+            var pixelShader = device.CreatePixelShader(psBytes);
             try
             {
-                var pixelShader = device.CreatePixelShader(psBytes);
-                try
-                {
-                    var inputLayout = device.CreateInputLayout(inputElements, vsBytes);
-                    return new ShaderPipeline(vertexShader, pixelShader, inputLayout);
-                }
-                catch
-                {
-                    pixelShader.Dispose();
-                    throw;
-                }
+                var inputLayout = device.CreateInputLayout(inputElements, vsBytes);
+                return new ShaderPipeline(vertexShader, pixelShader, inputLayout);
             }
             catch
             {
-                vertexShader.Dispose();
+                pixelShader.Dispose();
                 throw;
             }
         }
-
-        #endregion
-
-        #region Methods
-
-        /// <summary>
-        /// Binds the vertex shader, pixel shader, and input layout to the pipeline.
-        /// Call once before issuing draw calls for this shader pair.
-        /// </summary>
-        public void Bind(ID3D11DeviceContext1 context)
+        catch
         {
-            context.IASetInputLayout(InputLayout);
-            context.VSSetShader(VertexShader);
-            context.PSSetShader(PixelShader);
+            vertexShader.Dispose();
+            throw;
         }
+    }
 
-        #endregion
+    /// <summary>
+    /// Binds the vertex shader, pixel shader, and input layout to the pipeline.
+    /// Call once before issuing draw calls for this shader pair.
+    /// </summary>
+    public void Bind(ID3D11DeviceContext1 context)
+    {
+        context.IASetInputLayout(InputLayout);
+        context.VSSetShader(VertexShader);
+        context.PSSetShader(PixelShader);
+    }
 
-        #region Helpers
-
-        private static byte[] CompileBytecode(string shaderName, string entryPoint, string profile)
+    private static byte[] CompileBytecode(string shaderName, string entryPoint, string profile)
+    {
+        string shaderFile = Path.Combine(AppContext.BaseDirectory, "Assets", shaderName);
+        var result = Compiler.CompileFromFile(shaderFile, entryPoint, profile, out Blob blob, out Blob errors);
+        using (blob)
+        using (errors)
         {
-            string shaderFile = Path.Combine(AppContext.BaseDirectory, "Assets", shaderName);
-            var result = Compiler.CompileFromFile(shaderFile, entryPoint, profile, out Blob blob, out Blob errors);
-            using (blob)
-            using (errors)
-            {
-                if (result.Failure)
-                    throw new InvalidOperationException($"Failed to compile {shaderName} ({entryPoint}): {errors?.AsString() ?? result.ToString()}");
+            if (result.Failure)
+                throw new InvalidOperationException($"Failed to compile {shaderName} ({entryPoint}): {errors?.AsString() ?? result.ToString()}");
 
-                return blob.AsBytes().ToArray();
-            }
+            return blob.AsBytes().ToArray();
         }
+    }
 
-        #endregion
-
-        #region IDisposable
-
-        public void Dispose()
-        {
-            InputLayout.Dispose();
-            PixelShader.Dispose();
-            VertexShader.Dispose();
-        }
-
-        #endregion
+    public void Dispose()
+    {
+        InputLayout.Dispose();
+        PixelShader.Dispose();
+        VertexShader.Dispose();
     }
 }

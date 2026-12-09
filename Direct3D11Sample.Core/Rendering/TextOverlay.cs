@@ -1,7 +1,7 @@
+using Direct3D11Sample.Interfaces;
 using Vortice.Direct2D1;
 using Vortice.DirectWrite;
 using Vortice.Mathematics;
-using Direct3D11Sample.Interfaces;
 using Size = System.Drawing.Size;
 
 namespace Direct3D11Sample.Rendering;

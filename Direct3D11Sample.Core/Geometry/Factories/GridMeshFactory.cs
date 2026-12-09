@@ -1,6 +1,6 @@
 ﻿using System.Numerics;
-using Vortice.Mathematics;
 using Direct3D11Sample.Interfaces;
+using Vortice.Mathematics;
 
 namespace Direct3D11Sample.Geometry.Factories;
 
@@ -10,34 +10,34 @@ namespace Direct3D11Sample.Geometry.Factories;
 public class GridMeshFactory : IMeshFactory<VertexPositionColor>
 {
     private const float LineOffsetDecrement = 0.05f;
-    private const int LineVerticesBufferSize = 90;
+    private const int VertexCountPerDirection = 90;
     private const float InitialOffset = 1.0f;
 
     public MeshData<VertexPositionColor> Create()
     {
         var colorWhite = Colors.White;
-        var lineVertices2 = new List<VertexPositionColor>(LineVerticesBufferSize);
-        var lineVertices3 = new List<VertexPositionColor>(LineVerticesBufferSize);
+        var horizontalVertices = new List<VertexPositionColor>(VertexCountPerDirection);
+        var verticalVertices = new List<VertexPositionColor>(VertexCountPerDirection);
 
         float offset = InitialOffset;
-        for (int i = 0; i < LineVerticesBufferSize; i++)
+        for (int i = 0; i < VertexCountPerDirection; i++)
         {
             if (i % 2 == 0)
             {
-                lineVertices2.Add(new VertexPositionColor(new Vector3(-1.0f, offset, 0.0f), colorWhite));
-                lineVertices3.Add(new VertexPositionColor(new Vector3(offset, -1.0f, 0.0f), colorWhite));
+                horizontalVertices.Add(new VertexPositionColor(new Vector3(-1.0f, offset, 0.0f), colorWhite));
+                verticalVertices.Add(new VertexPositionColor(new Vector3(offset, -1.0f, 0.0f), colorWhite));
             }
             else
             {
-                lineVertices2.Add(new VertexPositionColor(new Vector3(1.0f, offset, 0.0f), colorWhite));
-                lineVertices3.Add(new VertexPositionColor(new Vector3(offset, 1.0f, 0.0f), colorWhite));
+                horizontalVertices.Add(new VertexPositionColor(new Vector3(1.0f, offset, 0.0f), colorWhite));
+                verticalVertices.Add(new VertexPositionColor(new Vector3(offset, 1.0f, 0.0f), colorWhite));
                 offset -= LineOffsetDecrement;
             }
         }
 
-        var combined = new List<VertexPositionColor>(lineVertices2.Count + lineVertices3.Count);
-        combined.AddRange(lineVertices2);
-        combined.AddRange(lineVertices3);
+        var combined = new List<VertexPositionColor>(horizontalVertices.Count + verticalVertices.Count);
+        combined.AddRange(horizontalVertices);
+        combined.AddRange(verticalVertices);
 
         return new MeshData<VertexPositionColor>(combined.ToArray());
     }

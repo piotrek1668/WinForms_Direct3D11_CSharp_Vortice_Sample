@@ -1,13 +1,12 @@
-﻿using Vortice.Direct3D11;
+﻿using Direct3D11Sample.Interfaces;
+using Vortice.Direct3D11;
 using Vortice.DXGI;
 using Vortice.WIC;
-using Direct3D11Sample.Interfaces;
 
 namespace Direct3D11Sample.TextureLoading;
 
 /// <summary>
 /// Validates formats against Direct3D device capabilities.
-/// Single Responsibility: Only validates format compatibility.
 /// </summary>
 public class Direct3DFormatValidator : IFormatValidator
 {

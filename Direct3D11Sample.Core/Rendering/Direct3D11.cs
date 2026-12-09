@@ -1,11 +1,11 @@
 using System.Diagnostics;
+using Direct3D11Sample.Interfaces;
 using Vortice.Direct2D1;
 using Vortice.Direct3D11;
 using Vortice.Direct3D11.Debug;
 using Vortice.DXGI;
 using Vortice.DXGI.Debug;
 using Vortice.Mathematics;
-using Direct3D11Sample.Interfaces;
 
 namespace Direct3D11Sample.Rendering;
 
@@ -38,7 +38,6 @@ internal sealed class Direct3D11(CameraSettings camera, ISceneVisibility visibil
         using IDXGIFactory2 dxgiFactory = DXGI.CreateDXGIFactory1<IDXGIFactory2>();
         d2dFactory = D2D1.D2D1CreateFactory<ID2D1Factory>();
 
-        // --- Device (via DeviceFactory) ---
         var deviceResult = DeviceFactory.CreateHardwareDevice();
         device = deviceResult.Device;
         deviceContext = deviceResult.DeviceContext;
@@ -51,7 +50,6 @@ internal sealed class Direct3D11(CameraSettings camera, ISceneVisibility visibil
         }
 #endif
 
-        // --- SwapChains (via SwapChainManager) ---
         leftViewport = SwapChainManager.Create(device, dxgiFactory, d2dFactory, leftHost);
         rightViewport = SwapChainManager.Create(device, dxgiFactory, d2dFactory, rightHost);
 

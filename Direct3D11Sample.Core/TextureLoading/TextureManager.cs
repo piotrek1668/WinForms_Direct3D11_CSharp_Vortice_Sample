@@ -1,6 +1,6 @@
 ﻿using System.Diagnostics;
-using Vortice.Direct3D11;
 using Direct3D11Sample.Interfaces;
+using Vortice.Direct3D11;
 
 namespace Direct3D11Sample.TextureLoading;
 
