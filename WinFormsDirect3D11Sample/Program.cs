@@ -10,8 +10,10 @@ internal static class Program
     {
         ApplicationConfiguration.Initialize();
 
-        using var renderer = new Direct3D11();
-        using var window = new MainWindow(renderer, renderer);
+        var camera = new CameraSettings();
+        var scene = new SceneState();
+        using var renderer = new Direct3D11(camera, scene);
+        using var window = new MainWindow(renderer, scene, camera);
         Application.Run(window);
     }
 }

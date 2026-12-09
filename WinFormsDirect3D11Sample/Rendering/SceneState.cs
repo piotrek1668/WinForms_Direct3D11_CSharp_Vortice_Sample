@@ -1,4 +1,6 @@
-﻿namespace WinFormsDirect3D11Sample.Rendering
+﻿using WinFormsDirect3D11Sample.Interfaces;
+
+namespace WinFormsDirect3D11Sample.Rendering
 {
     /// <summary>
     /// Defines which scene elements are currently active for rendering.
@@ -22,7 +24,7 @@
     /// OCP: Adding a new DrawFlags value (e.g. DrawFlags.Particles) automatically
     /// makes "drawParticles" a valid button name — no code changes required here.
     /// </summary>
-    public sealed class SceneState
+    public sealed class SceneState : IDrawTarget
     {
         #region Fields
 
@@ -51,7 +53,7 @@
         /// Adding a new <see cref="DrawFlags"/> value makes its button name valid automatically.
         /// </summary>
         /// <exception cref="ArgumentException">Thrown for unknown button names.</exception>
-        public void SetFromButtonName(string name)
+        public void SetDrawObject(string name)
         {
             if (name.Equals("drawAll", StringComparison.OrdinalIgnoreCase))
             {

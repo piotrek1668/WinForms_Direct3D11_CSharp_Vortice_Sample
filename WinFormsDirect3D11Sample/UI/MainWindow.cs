@@ -1,4 +1,5 @@
 using WinFormsDirect3D11Sample.Interfaces;
+using WinFormsDirect3D11Sample.Rendering;
 using Timer = System.Windows.Forms.Timer;
 
 namespace WinFormsDirect3D11Sample.UI;
@@ -25,7 +26,7 @@ public partial class MainWindow : Form
 
     #region Constructors and Destructors
 
-    public MainWindow(IRenderer renderer, IDrawTarget drawTarget)
+    public MainWindow(IRenderer renderer, IDrawTarget drawTarget, CameraSettings camera)
     {
         this.renderer = renderer;
         this.drawTarget = drawTarget;
@@ -35,7 +36,7 @@ public partial class MainWindow : Form
         components ??= new System.ComponentModel.Container();
         timer = new Timer(components) { Interval = 20 };
         timer.Tick += Timer_Tick;
-        propertyGrid.SelectedObject = renderer;
+        propertyGrid.SelectedObject = camera;
     }
 
     protected override void OnShown(EventArgs e)
@@ -61,7 +62,6 @@ public partial class MainWindow : Form
 
     private void InitializeAdditionalControls()
     {
-        // OCP: add new draw commands with 1 line here — no other changes needed
         var toolbar = new DrawToolbar(this, name => drawTarget.SetDrawObject(name));
         toolbar.Register("drawGrid", "Draw grid");
         toolbar.Register("drawLine", "Draw line");
