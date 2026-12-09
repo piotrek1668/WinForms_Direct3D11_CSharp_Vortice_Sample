@@ -50,14 +50,14 @@ public class WicTextureLoader : ITextureLoader
 
         var (format, convertGuid, bpp) = DeterminePixelFormat(frame);
         var (finalFormat, finalConvertGuid, finalBpp) = _formatValidator.ValidateAndAdjustFormat(
-            frame.PixelFormat, format, bpp);
+            convertGuid, format, bpp);
 
-        int rowPitch = (frameSize.Width * finalBpp + 7) / 8;
+        int rowPitch = checked((targetWidth * finalBpp + 7) / 8);
 
         var pixels = _bitmapProcessor.ProcessBitmap(
             frame, targetWidth, targetHeight, finalConvertGuid, rowPitch);
 
-        return _device.CreateTexture2D(pixels, finalFormat, (uint)frameSize.Width, (uint)frameSize.Height)
+        return _device.CreateTexture2D(pixels, finalFormat, (uint)targetWidth, (uint)targetHeight)
             ?? throw new InvalidOperationException("Failed to create Direct3D texture");
     }
 
@@ -94,7 +94,7 @@ public class WicTextureLoader : ITextureLoader
         // Special case for 96bpp RGB
         if (pixelFormat == PixelFormat.Format96bppRGBFixedPoint)
         {
-            return (Format.R32G32B32_Float, PixelFormat.Format96bppRGBFixedPoint, 96);
+            return (Format.R32G32B32_Float, PixelFormat.Format96bppRGBFloat, 96);
         }
 
         // Lookup conversion format
