@@ -2,7 +2,7 @@ using Direct3D11Sample.Interfaces;
 using Direct3D11Sample.Rendering;
 using Timer = System.Windows.Forms.Timer;
 
-namespace WinFormsDirect3D11Sample.UI;
+namespace Direct3D11Sample.WinForms.UI;
 
 public partial class MainWindow : Form
 {

@@ -2,7 +2,7 @@ using Direct3D11Sample.Interfaces;
 using Vortice.Direct3D11;
 using Vortice.DXGI;
 
-namespace WinFormsDirect3D11Sample.UI;
+namespace Direct3D11Sample.WinForms.UI;
 
 internal sealed class WinFormsSwapChainHost(Control control, bool stretch) : ISwapChainHost
 {

@@ -1,7 +1,7 @@
 using Direct3D11Sample.Rendering;
-using WinFormsDirect3D11Sample.UI;
+using Direct3D11Sample.WinForms.UI;
 
-namespace WinFormsDirect3D11Sample;
+namespace Direct3D11Sample.WinForms;
 
 internal static class Program
 {

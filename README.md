@@ -23,11 +23,11 @@ Examples shown in tool:
 On Windows, install the .NET 10 SDK and run:
 
 ```powershell
-dotnet build WinFormsDirect3D11Sample.slnx
-dotnet run --project WinFormsDirect3D11Sample/WinFormsDirect3D11Sample.csproj
+dotnet build Direct3D11Sample.slnx
+dotnet run --project Direct3D11Sample.WinForms/Direct3D11Sample.WinForms.csproj
 ```
 
-In Visual Studio, open `WinFormsDirect3D11Sample.slnx` and select `WinFormsDirect3D11Sample` as the startup project.
+In Visual Studio, open `Direct3D11Sample.slnx` and select `Direct3D11Sample.WinForms` as the startup project.
 
 - `Direct3D11Sample.Core` contains the renderer, demo scene, shaders, and textures.
-- `WinFormsDirect3D11Sample` hosts the scene in two WinForms controls and connects each control to its DXGI swap chain.
+- `Direct3D11Sample.WinForms` hosts the scene in two WinForms controls and connects each control to its DXGI swap chain.
