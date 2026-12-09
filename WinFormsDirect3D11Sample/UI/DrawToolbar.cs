@@ -1,4 +1,4 @@
-﻿namespace WinFormsDirect3D11Sample
+﻿namespace WinFormsDirect3D11Sample.UI
 {
     /// <summary>
     /// Builds and manages a row of draw-command buttons inside a parent control.

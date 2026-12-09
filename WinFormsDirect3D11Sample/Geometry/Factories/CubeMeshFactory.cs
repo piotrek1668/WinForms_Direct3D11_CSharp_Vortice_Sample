@@ -1,7 +1,7 @@
 ﻿using System.Numerics;
 using WinFormsDirect3D11Sample.Interfaces;
 
-namespace WinFormsDirect3D11Sample.Factories;
+namespace WinFormsDirect3D11Sample.Geometry.Factories;
 
 /// <summary>
 /// Factory for creating cube meshes.

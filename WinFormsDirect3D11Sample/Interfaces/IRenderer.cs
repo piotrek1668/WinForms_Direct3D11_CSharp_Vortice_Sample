@@ -1,15 +1,20 @@
-﻿namespace WinFormsDirect3D11Sample.Interfaces
+namespace WinFormsDirect3D11Sample.Interfaces
 {
     /// <summary>
-    /// Represents a Direct3D renderer that can be initialised, updated, and rendered.
+    /// Represents a Direct3D renderer that can be initialised and rendered.
     /// Consumers of this interface do not need to know about draw-state management.
     /// </summary>
-    public interface IRenderer : IDisposable
+    public interface IRenderer
     {
-        void OnInit();
-        void OnUpdate();
+        /// <summary>
+        /// Initialises the renderer against the given WinForms controls.
+        /// Must be called after the controls have valid window handles.
+        /// </summary>
+        RendererInfo OnInit(Control left, Control right);
         void OnRender();
     }
+
+    public sealed record RendererInfo(string AdapterName, string FeatureLevel, string Resolution);
 
     /// <summary>
     /// Represents an object whose active draw target can be changed by name.

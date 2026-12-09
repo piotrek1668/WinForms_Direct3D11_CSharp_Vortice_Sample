@@ -1,4 +1,4 @@
-﻿#nullable disable
+#nullable disable
 
 using System.ComponentModel;
 using System.Diagnostics;
@@ -10,24 +10,28 @@ using Vortice.Direct3D11;
 using Vortice.Direct3D11.Debug;
 using Vortice.DirectWrite;
 using Vortice.DXGI;
+using Vortice.DXGI.Debug;
+using Vortice.WIC;
 using Vortice.Mathematics;
+using WinFormsDirect3D11Sample.Geometry;
 using WinFormsDirect3D11Sample.Interfaces;
+using WinFormsDirect3D11Sample.TextureLoading;
 using Color = Vortice.Mathematics.Color;
-using FeatureLevel = Vortice.Direct3D.FeatureLevel;
 
-namespace WinFormsDirect3D11Sample;
+namespace WinFormsDirect3D11Sample.Rendering;
 
-public unsafe class Direct3D11 : IRenderer, IDrawTarget
+public unsafe class Direct3D11 : IRenderer, IDrawTarget, IDisposable
 {
     #region Fields
 
-    private readonly Control leftControl;
-    private readonly Control rightControl;
-    private readonly Action<string, string, string> labelCallback;
+    // Set during OnInit() — not available at construction time
+    private Control leftControl = null!;
+    private Control rightControl = null!;
 
     private ID3D11Device1 device;
     private ID3D11DeviceContext1 deviceContext;
-    private FeatureLevel highestSupportedFeatureLevel;
+    private ID2D1Factory d2dFactory;
+    private bool disposed;
 
     private SwapChainManager leftViewport;
     private SwapChainManager rightViewport;
@@ -50,11 +54,9 @@ public unsafe class Direct3D11 : IRenderer, IDrawTarget
     private ID3D11Buffer constantBuffer;
     private ID3D11Buffer constantBuffer2;
 
-    private ID3D11Texture2D texture;
     private ID3D11ShaderResourceView textureSrv;
     private ID3D11SamplerState textureSampler;
 
-    private TextureManager textureManager;
     private Stopwatch clock;
 
     private int lineVerticesBufferSize;
@@ -68,18 +70,8 @@ public unsafe class Direct3D11 : IRenderer, IDrawTarget
 
 #if DEBUG
     private ID3D11Debug debugInterface;
+    private DxgiInfoManager infoManager;
 #endif
-
-    #endregion
-
-    #region Constructor
-
-    public Direct3D11(Action<string, string, string> labelCallback, Control left, Control right)
-    {
-        this.labelCallback = labelCallback;
-        leftControl = left;
-        rightControl = right;
-    }
 
     #endregion
 
@@ -114,30 +106,36 @@ public unsafe class Direct3D11 : IRenderer, IDrawTarget
 
     private void Invalidate()
     {
-        leftControl.Invalidate();
-        rightControl.Invalidate();
+        leftControl?.Invalidate();
+        rightControl?.Invalidate();
     }
 
     #endregion
 
     #region Init
 
-    public void OnInit()
+    public RendererInfo OnInit(Control left, Control right)
     {
+        ObjectDisposedException.ThrowIf(disposed, this);
+        if (leftControl is not null)
+            throw new InvalidOperationException("The renderer has already been initialised.");
+        leftControl = left;
+        rightControl = right;
         using IDXGIFactory2 dxgiFactory = DXGI.CreateDXGIFactory1<IDXGIFactory2>();
         using var writeFactory = DWrite.DWriteCreateFactory<IDWriteFactory>();
-        using var d2dFactory = D2D1.D2D1CreateFactory<ID2D1Factory>();
+        d2dFactory = D2D1.D2D1CreateFactory<ID2D1Factory>();
 
         // --- Device (via DeviceFactory) ---
         var deviceResult = DeviceFactory.CreateHardwareDevice();
         device = deviceResult.Device;
         deviceContext = deviceResult.DeviceContext;
-        highestSupportedFeatureLevel = deviceResult.FeatureLevel;
-        labelCallback(deviceResult.AdapterName, deviceResult.FeatureLevel.ToString(), deviceResult.Resolution);
-
 #if DEBUG
         if (D3D11.SdkLayersAvailable())
+        {
             debugInterface = device.QueryInterface<ID3D11Debug>();
+            if (DXGI.DXGIGetDebugInterface1<IDXGIInfoQueue>(out var queue).Success)
+                infoManager = new DxgiInfoManager(queue);
+        }
 #endif
 
         // --- SwapChains (via SwapChainManager) ---
@@ -149,14 +147,13 @@ public unsafe class Direct3D11 : IRenderer, IDrawTarget
         textFormat.TextAlignment = TextAlignment.Center;
         textFormat.ParagraphAlignment = ParagraphAlignment.Center;
 
-        // --- Geometry & shader resources (unchanged) ---
-        textureManager = new TextureManager(device);
+        var signal = MeshUtilities.CreateSignal();
+        signalVerticesBufferSize = signal.Vertices.Length;
+        signalBuffer = device.CreateBuffer(signal.Vertices, BindFlags.VertexBuffer);
 
-        signalVerticesBufferSize = 10;
-        signalBuffer = device.CreateBuffer(MeshUtilities.CreateSignal().Vertices, BindFlags.VertexBuffer);
-
-        lineVerticesBufferSize = 90;
-        gridBuffer = device.CreateBuffer(MeshUtilities.CreateGrid().Vertices, BindFlags.VertexBuffer);
+        var grid = MeshUtilities.CreateGrid();
+        lineVerticesBufferSize = grid.Vertices.Length;
+        gridBuffer = device.CreateBuffer(grid.Vertices, BindFlags.VertexBuffer);
 
         // --- Shader pipelines (via ShaderPipeline) ---
         colorPipeline = ShaderPipeline.Create(device, "PositionColor.hlsl", VertexPositionColor.InputElements);
@@ -175,7 +172,7 @@ public unsafe class Direct3D11 : IRenderer, IDrawTarget
             new(0xFFFFFFFF), new(0x00000000), new(0xFFFFFFFF), new(0x00000000),
             new(0x00000000), new(0xFFFFFFFF), new(0x00000000), new(0xFFFFFFFF),
         };
-        var texture2D = device.CreateTexture2D(pixels, Format.R8G8B8A8_UNorm, 4, 4);
+        using var texture2D = device.CreateTexture2D(pixels, Format.R8G8B8A8_UNorm, 4, 4);
         shaderResourceView = device.CreateShaderResourceView(texture2D);
         samplerState = device.CreateSamplerState(SamplerDescription.PointWrap);
 
@@ -183,11 +180,13 @@ public unsafe class Direct3D11 : IRenderer, IDrawTarget
         vertexBuffer2 = device.CreateBuffer(mesh2.Vertices, BindFlags.VertexBuffer);
         indexBuffer2 = device.CreateBuffer(mesh2.Indices, BindFlags.IndexBuffer);
 
-        texture = textureManager.LoadTexture("10points.png");
+        using var wicFactory = new IWICImagingFactory();
+        using var texture = new WicTextureLoader(device, wicFactory).LoadTexture("10points.png");
         textureSrv = device.CreateShaderResourceView(texture);
         textureSampler = device.CreateSamplerState(SamplerDescription.PointWrap);
 
         clock = Stopwatch.StartNew();
+        return new RendererInfo(deviceResult.AdapterName, deviceResult.FeatureLevel.ToString(), deviceResult.Resolution);
     }
 
     #endregion
@@ -196,14 +195,20 @@ public unsafe class Direct3D11 : IRenderer, IDrawTarget
 
     public void OnRender()
     {
-        if (deviceContext is null || leftViewport is null || rightViewport is null)
+        if (disposed || clock is null)
             return;
 
-        RenderViewport(rightViewport, rightControl, Colors.YellowGreen, this.vertexBuffer, this.indexBuffer, this.shaderResourceView, this.samplerState);
-        RenderViewport(leftViewport, leftControl, Colors.Orange, this.vertexBuffer2, this.indexBuffer2, this.textureSrv, this.textureSampler);
+        var time = (float)clock.Elapsed.TotalSeconds;
+        RenderViewport(time, rightViewport, rightControl, Colors.YellowGreen, this.vertexBuffer, this.indexBuffer, this.shaderResourceView, this.samplerState);
+        RenderViewport(time, leftViewport, leftControl, Colors.Orange, this.vertexBuffer2, this.indexBuffer2, this.textureSrv, this.textureSampler);
+#if DEBUG
+        infoManager?.PrintMessages();
+        infoManager?.Set();
+#endif
     }
 
     private void RenderViewport(
+        float time,
         SwapChainManager viewport,
         Control control,
         Color4 textBrushColor,
@@ -212,14 +217,21 @@ public unsafe class Direct3D11 : IRenderer, IDrawTarget
         ID3D11ShaderResourceView cubeSrv,
         ID3D11SamplerState cubeSampler)
     {
+        var size = control.ClientSize;
+        if (size.Width <= 0 || size.Height <= 0)
+            return;
+
+        viewport.Resize(device, deviceContext, d2dFactory, size);
+        UpdateMatrices(time, (float)size.Width / size.Height);
+
         // Clear
         deviceContext.ClearRenderTargetView(viewport.RenderTargetView, Colors.CornflowerBlue);
         deviceContext.ClearDepthStencilView(viewport.DepthStencilView, DepthStencilClearFlags.Depth, 1.0f, 0);
 
         // Bind
         deviceContext.OMSetRenderTargets(viewport.RenderTargetView, viewport.DepthStencilView);
-        deviceContext.RSSetViewport(new Viewport(control.Width, control.Height));
-        deviceContext.RSSetScissorRect(control.Width, control.Height);
+        deviceContext.RSSetViewport(new Viewport(size.Width, size.Height));
+        deviceContext.RSSetScissorRect(size.Width, size.Height);
 
         // Direct2D text
         if (sceneState.DrawText)
@@ -227,10 +239,10 @@ public unsafe class Direct3D11 : IRenderer, IDrawTarget
             viewport.RenderTarget2D.BeginDraw();
             viewport.RenderTarget2D.Clear(Colors.CornflowerBlue);
             using var brush = viewport.RenderTarget2D.CreateSolidColorBrush(textBrushColor);
-            var height = control.Height / 5;
-            var layoutRect = new Rect(0, height * 4, control.Width, height);
+            var height = size.Height / 5;
+            var layoutRect = new Rect(0, height * 4, size.Width, height);
             viewport.RenderTarget2D.DrawText(Text, textFormat, layoutRect, brush);
-            viewport.RenderTarget2D.EndDraw();
+            viewport.RenderTarget2D.EndDraw().CheckError();
         }
 
         // Grid
@@ -240,7 +252,7 @@ public unsafe class Direct3D11 : IRenderer, IDrawTarget
             deviceContext.IASetPrimitiveTopology(PrimitiveTopology.LineList);
             deviceContext.IASetVertexBuffer(0, gridBuffer, (uint)VertexPositionColor.SizeInBytes);
             deviceContext.VSSetConstantBuffer(1, constantBuffer2);
-            deviceContext.Draw((uint)(lineVerticesBufferSize * 2), 0);
+            deviceContext.Draw((uint)lineVerticesBufferSize, 0);
         }
 
         // Signal/line
@@ -249,6 +261,7 @@ public unsafe class Direct3D11 : IRenderer, IDrawTarget
             colorPipeline.Bind(deviceContext);
             deviceContext.IASetPrimitiveTopology(PrimitiveTopology.LineStrip);
             deviceContext.IASetVertexBuffer(0, signalBuffer, (uint)VertexPositionColor.SizeInBytes);
+            deviceContext.VSSetConstantBuffer(1, constantBuffer2);
             deviceContext.Draw((uint)signalVerticesBufferSize, 0);
         }
 
@@ -268,14 +281,11 @@ public unsafe class Direct3D11 : IRenderer, IDrawTarget
         viewport.Present();
     }
 
-    public void OnUpdate()
+    private void UpdateMatrices(float time, float aspect)
     {
-        if (deviceContext is null) return;
-
         if (sceneState.DrawGrid || sceneState.DrawLine)
         {
             var view = Matrix4x4.CreateLookAt(new Vector3(eyeX, eyeY, eyeZ), new Vector3(atX, atY, atZ), new Vector3(upX, upY, upZ));
-            var aspect = (float)leftControl.ClientSize.Width / leftControl.ClientSize.Height;
             var projection = Matrix4x4.CreatePerspectiveFieldOfView((float)Math.PI / 4, aspect, 0.1f, 100);
             var vp = Matrix4x4.Multiply(view, projection);
 
@@ -286,10 +296,8 @@ public unsafe class Direct3D11 : IRenderer, IDrawTarget
 
         if (sceneState.DrawCube)
         {
-            var time = clock.ElapsedMilliseconds / 1000.0f;
             var world = Matrix4x4.CreateRotationX(time) * Matrix4x4.CreateRotationY(time * 2) * Matrix4x4.CreateRotationZ(time * .7f);
             var view = Matrix4x4.CreateLookAt(new Vector3(0, 0, 25f), Vector3.Zero, new Vector3(upX, upY, upZ));
-            var aspect = (float)leftControl.ClientSize.Width / leftControl.ClientSize.Height;
             var proj = Matrix4x4.CreatePerspectiveFieldOfView((float)Math.PI / 4, aspect, 0.1f, 100);
             var wvp = Matrix4x4.Multiply(world, Matrix4x4.Multiply(view, proj));
 
@@ -315,29 +323,41 @@ public unsafe class Direct3D11 : IRenderer, IDrawTarget
 
     public void Dispose()
     {
+        if (disposed)
+            return;
+        disposed = true;
+
+        deviceContext?.ClearState();
         leftViewport?.Dispose();
         rightViewport?.Dispose();
 
-        device.Dispose();
-        deviceContext.Dispose();
+        textFormat?.Dispose();
+        textureSampler?.Dispose();
+        textureSrv?.Dispose();
+        samplerState?.Dispose();
+        shaderResourceView?.Dispose();
 
-        gridBuffer.Dispose();
-        signalBuffer.Dispose();
-        constantBuffer.Dispose();
-        constantBuffer2.Dispose();
-        vertexBuffer.Dispose();
-        vertexBuffer2.Dispose();
-        indexBuffer.Dispose();
-        indexBuffer2.Dispose();
+        gridBuffer?.Dispose();
+        signalBuffer?.Dispose();
+        constantBuffer?.Dispose();
+        constantBuffer2?.Dispose();
+        vertexBuffer?.Dispose();
+        vertexBuffer2?.Dispose();
+        indexBuffer?.Dispose();
+        indexBuffer2?.Dispose();
+        colorPipeline?.Dispose();
+        texturePipeline?.Dispose();
+        d2dFactory?.Dispose();
 
-        colorPipeline.Dispose();
-        texturePipeline.Dispose();
-
+        deviceContext?.Flush();
+        deviceContext?.Dispose();
 #if DEBUG
         debugInterface?.ReportLiveDeviceObjects(ReportLiveDeviceObjectFlags.Summary);
         debugInterface?.Dispose();
-        MainWindow.InfoManager?.PrintMessages();
+        infoManager?.PrintMessages();
+        infoManager?.Dispose();
 #endif
+        device?.Dispose();
     }
 
     #endregion

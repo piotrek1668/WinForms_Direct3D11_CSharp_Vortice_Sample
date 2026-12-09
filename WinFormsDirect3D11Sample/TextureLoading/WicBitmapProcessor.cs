@@ -1,7 +1,7 @@
 ﻿using Vortice.WIC;
 using WinFormsDirect3D11Sample.Interfaces;
 
-namespace WinFormsDirect3D11Sample;
+namespace WinFormsDirect3D11Sample.TextureLoading;
 
 /// <summary>
 /// Processes bitmaps using WIC (Windows Imaging Component).

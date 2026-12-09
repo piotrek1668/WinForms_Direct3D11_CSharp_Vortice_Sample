@@ -2,7 +2,7 @@
 using Vortice.Direct3D11;
 using WinFormsDirect3D11Sample.Interfaces;
 
-namespace WinFormsDirect3D11Sample;
+namespace WinFormsDirect3D11Sample.TextureLoading;
 
 /// <summary>
 /// Backward compatibility wrapper using TextureManager as a facade.

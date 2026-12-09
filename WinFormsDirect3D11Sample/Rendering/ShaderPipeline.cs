@@ -1,8 +1,8 @@
-﻿using Vortice.D3DCompiler;
+using Vortice.D3DCompiler;
 using Vortice.Direct3D;
 using Vortice.Direct3D11;
 
-namespace WinFormsDirect3D11Sample
+namespace WinFormsDirect3D11Sample.Rendering
 {
     /// <summary>
     /// Encapsulates a matched vertex shader, pixel shader, and input layout
@@ -48,10 +48,25 @@ namespace WinFormsDirect3D11Sample
             Span<byte> psBytes = CompileBytecode(hlslFile, "PSMain", "ps_4_0");
 
             var vertexShader = device.CreateVertexShader(vsBytes);
-            var pixelShader = device.CreatePixelShader(psBytes);
-            var inputLayout = device.CreateInputLayout(inputElements, vsBytes);
-
-            return new ShaderPipeline(vertexShader, pixelShader, inputLayout);
+            try
+            {
+                var pixelShader = device.CreatePixelShader(psBytes);
+                try
+                {
+                    var inputLayout = device.CreateInputLayout(inputElements, vsBytes);
+                    return new ShaderPipeline(vertexShader, pixelShader, inputLayout);
+                }
+                catch
+                {
+                    pixelShader.Dispose();
+                    throw;
+                }
+            }
+            catch
+            {
+                vertexShader.Dispose();
+                throw;
+            }
         }
 
         #endregion
@@ -73,11 +88,18 @@ namespace WinFormsDirect3D11Sample
 
         #region Helpers
 
-        private static Span<byte> CompileBytecode(string shaderName, string entryPoint, string profile)
+        private static byte[] CompileBytecode(string shaderName, string entryPoint, string profile)
         {
             string shaderFile = Path.Combine(AppContext.BaseDirectory, "Assets", shaderName);
-            Compiler.CompileFromFile(shaderFile, entryPoint, profile, out Blob blob, out _);
-            return blob.AsBytes();
+            var result = Compiler.CompileFromFile(shaderFile, entryPoint, profile, out Blob blob, out Blob errors);
+            using (blob)
+            using (errors)
+            {
+                if (result.Failure)
+                    throw new InvalidOperationException($"Failed to compile {shaderName} ({entryPoint}): {errors?.AsString() ?? result.ToString()}");
+
+                return blob.AsBytes().ToArray();
+            }
         }
 
         #endregion

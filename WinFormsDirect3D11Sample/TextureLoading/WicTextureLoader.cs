@@ -3,7 +3,7 @@ using Vortice.DXGI;
 using Vortice.WIC;
 using WinFormsDirect3D11Sample.Interfaces;
 
-namespace WinFormsDirect3D11Sample;
+namespace WinFormsDirect3D11Sample.TextureLoading;
 
 /// <summary>
 /// Loads textures from disk using WIC and creates Direct3D resources.

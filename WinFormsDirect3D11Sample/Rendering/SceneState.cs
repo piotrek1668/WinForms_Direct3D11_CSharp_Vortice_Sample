@@ -1,4 +1,4 @@
-﻿namespace WinFormsDirect3D11Sample
+﻿namespace WinFormsDirect3D11Sample.Rendering
 {
     /// <summary>
     /// Defines which scene elements are currently active for rendering.

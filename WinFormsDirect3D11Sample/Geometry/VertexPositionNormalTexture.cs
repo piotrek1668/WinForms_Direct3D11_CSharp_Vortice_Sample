@@ -5,7 +5,7 @@ using System.Numerics;
 using Vortice.Direct3D11;
 using Vortice.DXGI;
 
-namespace WinFormsDirect3D11Sample;
+namespace WinFormsDirect3D11Sample.Geometry;
 
 public readonly struct VertexPositionNormalTexture(Vector3 position, Vector3 normal, Vector2 textureCoordinate)
 {

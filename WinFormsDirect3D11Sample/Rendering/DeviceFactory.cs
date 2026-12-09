@@ -2,7 +2,7 @@
 using Vortice.Direct3D11;
 using Vortice.DXGI;
 
-namespace WinFormsDirect3D11Sample
+namespace WinFormsDirect3D11Sample.Rendering
 {
     /// <summary>
     /// Responsible for creating the Direct3D 11 hardware device, device context,

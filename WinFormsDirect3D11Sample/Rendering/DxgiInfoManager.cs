@@ -3,7 +3,7 @@ using Vortice.Direct3D11;
 using Vortice.DXGI;
 using Vortice.DXGI.Debug;
 
-namespace WinFormsDirect3D11Sample;
+namespace WinFormsDirect3D11Sample.Rendering;
 
 public class DxgiInfoManager : IDisposable
 {

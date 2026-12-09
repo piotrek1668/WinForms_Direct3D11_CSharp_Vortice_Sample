@@ -1,6 +1,6 @@
-﻿using WinFormsDirect3D11Sample.Factories;
+﻿using WinFormsDirect3D11Sample.Geometry.Factories;
 
-namespace WinFormsDirect3D11Sample;
+namespace WinFormsDirect3D11Sample.Geometry;
 
 /// <summary>
 /// Static utility factory methods for mesh creation (backward compatibility).

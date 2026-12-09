@@ -6,7 +6,7 @@ using Vortice.Direct3D11;
 using Vortice.DXGI;
 using Vortice.Mathematics;
 
-namespace WinFormsDirect3D11Sample;
+namespace WinFormsDirect3D11Sample.Geometry;
 
 public readonly struct VertexPositionColor(Vector3 position, Color4 color)
 {

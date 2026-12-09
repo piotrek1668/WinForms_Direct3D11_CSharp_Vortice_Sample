@@ -1,7 +1,7 @@
 ﻿using Vortice.Direct3D;
 using Vortice.Direct3D11;
 
-namespace WinFormsDirect3D11Sample
+namespace WinFormsDirect3D11Sample.Rendering
 {
     /// <summary>
     /// Holds the result of a successful Direct3D 11 device creation.

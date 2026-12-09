@@ -1,4 +1,4 @@
-﻿namespace WinFormsDirect3D11Sample
+﻿namespace WinFormsDirect3D11Sample.UI
 {
     partial class MainWindow
     {

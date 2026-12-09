@@ -1,4 +1,4 @@
-﻿namespace WinFormsDirect3D11Sample;
+﻿namespace WinFormsDirect3D11Sample.Geometry;
 
 /// <summary>
 /// Generic mesh data container supporting different vertex types.
