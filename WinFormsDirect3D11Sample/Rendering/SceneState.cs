@@ -2,7 +2,12 @@ using WinFormsDirect3D11Sample.Interfaces;
 
 namespace WinFormsDirect3D11Sample.Rendering;
 
-internal sealed class SceneState : IDrawTarget
+internal interface ISceneVisibility
+{
+    bool IsVisible(string name);
+}
+
+internal sealed class SceneState : IDrawTarget, ISceneVisibility
 {
     private const string All = "drawAll";
     private readonly HashSet<string> elementNames;

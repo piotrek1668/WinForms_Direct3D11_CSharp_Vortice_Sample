@@ -42,10 +42,10 @@ internal sealed class LineRenderer : ISceneLayer
         }
     }
 
-    public void Draw(in SceneFrame frame, SceneState selection)
+    public void Draw(in SceneFrame frame, ISceneVisibility visibility)
     {
-        bool drawGrid = selection.IsVisible(Grid);
-        bool drawSignal = selection.IsVisible(Signal);
+        bool drawGrid = visibility.IsVisible(Grid);
+        bool drawSignal = visibility.IsVisible(Signal);
         if (drawGrid || drawSignal)
             DrawLines(frame.Context, frame.Camera.GridViewProjection(frame.Aspect), drawGrid, drawSignal);
     }

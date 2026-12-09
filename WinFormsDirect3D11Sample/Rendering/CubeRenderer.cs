@@ -45,9 +45,9 @@ internal sealed class CubeRenderer : ISceneLayer
         }
     }
 
-    public void Draw(in SceneFrame frame, SceneState selection)
+    public void Draw(in SceneFrame frame, ISceneVisibility visibility)
     {
-        if (selection.IsVisible(Cube))
+        if (visibility.IsVisible(Cube))
             DrawCube(frame.Context, frame.Camera.CubeViewProjection(frame.Aspect), frame.Time, frame.IsLeftViewport);
     }
 

@@ -9,7 +9,7 @@ using WinFormsDirect3D11Sample.Interfaces;
 
 namespace WinFormsDirect3D11Sample.Rendering;
 
-internal sealed class Direct3D11(CameraSettings camera, SceneState sceneState, IReadOnlyList<SceneLayer> layers)
+internal sealed class Direct3D11(CameraSettings camera, ISceneVisibility visibility, IReadOnlyList<SceneLayer> layers)
     : IRenderer, IDisposable
 {
     private Control leftControl = null!;
@@ -99,7 +99,7 @@ internal sealed class Direct3D11(CameraSettings camera, SceneState sceneState, I
 
         var frame = new SceneFrame(deviceContext, viewport.RenderTarget2D, size, camera, time, isLeftViewport);
         foreach (var layer in sceneLayers)
-            layer.Draw(in frame, sceneState);
+            layer.Draw(in frame, visibility);
 
         viewport.Present();
     }

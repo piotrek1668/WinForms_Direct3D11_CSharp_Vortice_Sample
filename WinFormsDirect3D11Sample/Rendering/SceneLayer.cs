@@ -11,7 +11,7 @@ internal sealed record SceneLayer(
 
 internal interface ISceneLayer : IDisposable
 {
-    void Draw(in SceneFrame frame, SceneState selection);
+    void Draw(in SceneFrame frame, ISceneVisibility visibility);
 }
 
 // The viewport supplies the frame data shared by all scene layers.

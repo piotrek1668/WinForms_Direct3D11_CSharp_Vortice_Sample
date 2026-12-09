@@ -32,9 +32,9 @@ internal sealed class TextOverlay : ISceneLayer
         }
     }
 
-    public void Draw(in SceneFrame frame, SceneState selection)
+    public void Draw(in SceneFrame frame, ISceneVisibility visibility)
     {
-        if (selection.IsVisible(Text))
+        if (visibility.IsVisible(Text))
             DrawText(frame.Target, frame.Size, frame.IsLeftViewport ? Colors.Orange : Colors.YellowGreen);
     }
 
