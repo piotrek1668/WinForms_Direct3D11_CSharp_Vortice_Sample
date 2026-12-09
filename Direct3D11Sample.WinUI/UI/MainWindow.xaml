@@ -1,0 +1,30 @@
+<Window x:Class="Direct3D11Sample.WinUI.UI.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Direct3D 11 Examples — WinUI">
+    <Grid x:Name="LayoutRoot" Padding="12" RowSpacing="10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <ScrollViewer HorizontalScrollMode="Auto"
+                      HorizontalScrollBarVisibility="Auto"
+                      VerticalScrollMode="Disabled">
+            <StackPanel x:Name="DrawCommands" Orientation="Horizontal" Spacing="8" />
+        </ScrollViewer>
+
+        <TextBlock x:Name="DeviceInfo" Grid.Row="1" TextWrapping="Wrap" />
+
+        <Grid Grid.Row="2" ColumnSpacing="6">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <SwapChainPanel x:Name="LeftViewport" />
+            <SwapChainPanel x:Name="RightViewport" Grid.Column="1" />
+        </Grid>
+    </Grid>
+</Window>

@@ -1,5 +1,6 @@
 <Solution>
   <Project Path="Direct3D11Sample.Core/Direct3D11Sample.Core.csproj" />
+  <Project Path="Direct3D11Sample.WinUI/Direct3D11Sample.WinUI.csproj" />
   <Project Path="Direct3D11Sample.WinForms/Direct3D11Sample.WinForms.csproj" />
   <Project Path="Direct3D11Sample.Wpf/Direct3D11Sample.Wpf.csproj" />
 </Solution>
