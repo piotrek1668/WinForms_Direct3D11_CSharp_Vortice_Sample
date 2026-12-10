@@ -2,6 +2,8 @@
 
 See how to embed a Direct3D 11 renderer in **WinForms, WPF, or WinUI 3**. All three starters use the same [Vortice.Windows](https://github.com/amerkoleci/Vortice.Windows) renderer and start with a colored triangle in a single viewport.
 
+![WinForms starter showing the triangle example](screenshots/winforms-triangle.png)
+
 ## Quick start
 
 Use Windows x64 and the .NET 10 SDK:
