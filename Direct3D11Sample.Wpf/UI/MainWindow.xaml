@@ -4,7 +4,7 @@
         xmlns:interop="clr-namespace:Direct3D11Sample.Wpf.Interop"
         Title="Direct3D 11 Examples — WPF"
         Background="#F3F3F3"
-        Width="1200"
+        Width="900"
         Height="650"
         MinWidth="420"
         MinHeight="280"
@@ -12,41 +12,25 @@
     <Grid Margin="12">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <ItemsControl x:Name="DrawCommands">
-            <ItemsControl.ItemsPanel>
-                <ItemsPanelTemplate>
-                    <WrapPanel />
-                </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-                <DataTemplate>
-                    <Button Margin="0,0,8,6"
-                            Padding="12,4"
-                            Content="{Binding Label}"
-                            Tag="{Binding Name}"
-                            Click="DrawCommand_Click" />
-                </DataTemplate>
-            </ItemsControl.ItemTemplate>
-        </ItemsControl>
-
-        <TextBlock x:Name="DeviceInfo"
-                   Grid.Row="1"
-                   Margin="0,2,0,10"
-                   TextWrapping="Wrap" />
-
-        <Grid Grid.Row="2">
+        <Grid Margin="0,0,0,10">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="6" />
+                <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
-
-            <interop:WpfSwapChainHost x:Name="LeftViewport" StretchSwapChain="True" />
-            <interop:WpfSwapChainHost x:Name="RightViewport" Grid.Column="2" />
+            <ComboBox x:Name="Examples"
+                      AutomationProperties.Name="Example"
+                      Width="180"
+                      Margin="0,0,12,0"
+                      VerticalAlignment="Center" />
+            <TextBlock x:Name="Description"
+                       Grid.Column="1"
+                       VerticalAlignment="Center"
+                       TextWrapping="Wrap" />
         </Grid>
+
+        <interop:WpfSwapChainHost x:Name="Viewport" Grid.Row="1" StretchSwapChain="True" />
     </Grid>
 </Window>

@@ -10,17 +10,19 @@ using Vortice.Mathematics;
 namespace Direct3D11Sample.Rendering;
 
 internal sealed class Direct3D11(
-    CameraSettings camera, ISceneVisibility visibility, IReadOnlyList<SceneLayer> layers, bool waitForVBlank)
+    CameraSettings camera, Func<IReadOnlyList<SceneLayer>> getLayers, bool waitForVBlank)
     : IRenderer
 {
-    private ISwapChainHost leftHost = null!;
-    private ISwapChainHost rightHost = null!;
+    private ISwapChainHost host = null!;
+
     private ID3D11Device1 device = null!;
     private ID3D11DeviceContext1 deviceContext = null!;
     private ID2D1Factory d2dFactory = null!;
-    private SwapChainManager leftViewport = null!;
-    private SwapChainManager rightViewport = null!;
-    private readonly List<ISceneLayer> sceneLayers = [];
+    private SwapChainManager viewport = null!;
+
+    private List<ISceneLayer> sceneLayers = [];
+    private IReadOnlyList<SceneLayer>? activeLayers;
+    private SceneState visibility = null!;
     private Stopwatch? clock;
     private bool disposed;
 
@@ -29,13 +31,13 @@ internal sealed class Direct3D11(
     private DxgiInfoManager? infoManager;
 #endif
 
-    public RendererInfo OnInit(ISwapChainHost left, ISwapChainHost right)
+    public RendererInfo OnInit(ISwapChainHost surface)
     {
         ObjectDisposedException.ThrowIf(disposed, this);
-        if (leftHost is not null)
+        if (host is not null)
             throw new InvalidOperationException("The renderer has already been initialised.");
-        leftHost = left;
-        rightHost = right;
+        host = surface;
+
         using IDXGIFactory2 dxgiFactory = DXGI.CreateDXGIFactory1<IDXGIFactory2>();
         d2dFactory = D2D1.D2D1CreateFactory<ID2D1Factory>();
 
@@ -52,11 +54,8 @@ internal sealed class Direct3D11(
         }
 #endif
 
-        leftViewport = SwapChainManager.Create(device, dxgiFactory, d2dFactory, leftHost);
-        rightViewport = SwapChainManager.Create(device, dxgiFactory, d2dFactory, rightHost);
-
-        foreach (var layer in layers.OrderBy(layer => layer.DrawOrder))
-            sceneLayers.Add(layer.Create(device));
+        viewport = SwapChainManager.Create(device, dxgiFactory, d2dFactory, host);
+        UpdateLayers();
 
         clock = Stopwatch.StartNew();
         return new RendererInfo(deviceResult.AdapterName, deviceResult.FeatureLevel.ToString(), deviceResult.Resolution);
@@ -67,20 +66,51 @@ internal sealed class Direct3D11(
         if (disposed || clock is null)
             return;
 
-        var time = (float)clock.Elapsed.TotalSeconds;
-        RenderViewport(time, rightViewport, rightHost, isLeftViewport: false);
-        RenderViewport(time, leftViewport, leftHost, isLeftViewport: true);
+        UpdateLayers();
+        RenderViewport((float)clock.Elapsed.TotalSeconds);
 #if DEBUG
         infoManager?.PrintMessages();
         infoManager?.Set();
 #endif
     }
 
-    private void RenderViewport(
-        float time,
-        SwapChainManager viewport,
-        ISwapChainHost host,
-        bool isLeftViewport)
+    private void UpdateLayers()
+    {
+        var layers = getLayers();
+        if (ReferenceEquals(activeLayers, layers))
+            return;
+
+        var nextVisibility = new SceneState(layers.SelectMany(layer => layer.Commands));
+        nextVisibility.ShowAll();
+
+        var nextLayers = new List<ISceneLayer>();
+        try
+        {
+            foreach (var layer in layers.OrderBy(layer => layer.DrawOrder))
+                nextLayers.Add(layer.Create(device));
+        }
+        catch
+        {
+            ReleaseLayers(nextLayers);
+            throw;
+        }
+
+        deviceContext.ClearState();
+        ReleaseLayers(sceneLayers);
+        sceneLayers = nextLayers;
+        visibility = nextVisibility;
+        activeLayers = layers;
+        clock?.Restart();
+    }
+
+    private static void ReleaseLayers(List<ISceneLayer> sceneLayers)
+    {
+        for (int i = sceneLayers.Count - 1; i >= 0; i--)
+            sceneLayers[i].Dispose();
+        sceneLayers.Clear();
+    }
+
+    private void RenderViewport(float time)
     {
         var size = host.PixelSize;
         if (size.Width <= 0 || size.Height <= 0)
@@ -97,7 +127,7 @@ internal sealed class Direct3D11(
         deviceContext.RSSetViewport(new Viewport(size.Width, size.Height));
         deviceContext.RSSetScissorRect(size.Width, size.Height);
 
-        var frame = new SceneFrame(deviceContext, viewport.RenderTarget2D, size, camera, time, isLeftViewport);
+        var frame = new SceneFrame(deviceContext, viewport.RenderTarget2D, size, camera, time, IsLeftViewport: true);
         foreach (var layer in sceneLayers)
             layer.Draw(in frame, visibility);
 
@@ -111,12 +141,9 @@ internal sealed class Direct3D11(
         disposed = true;
 
         deviceContext?.ClearState();
-        leftViewport?.Dispose();
-        rightViewport?.Dispose();
+        viewport?.Dispose();
 
-        for (int i = sceneLayers.Count - 1; i >= 0; i--)
-            sceneLayers[i].Dispose();
-        sceneLayers.Clear();
+        ReleaseLayers(sceneLayers);
         d2dFactory?.Dispose();
 
         deviceContext?.Flush();

@@ -12,7 +12,7 @@ internal static class Program
 
         var scene = new DemoScene();
         using var renderer = scene.CreateRenderer();
-        using var window = new MainWindow(renderer, scene.DrawTarget, scene.Camera);
+        using var window = new MainWindow(scene, renderer);
         Application.Run(window);
     }
 }

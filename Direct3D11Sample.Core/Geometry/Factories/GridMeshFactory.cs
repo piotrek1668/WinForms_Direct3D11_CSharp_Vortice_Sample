@@ -1,4 +1,4 @@
-﻿using System.Numerics;
+using System.Numerics;
 using Direct3D11Sample.Interfaces;
 using Vortice.Mathematics;
 
@@ -10,7 +10,7 @@ namespace Direct3D11Sample.Geometry.Factories;
 public class GridMeshFactory : IMeshFactory<VertexPositionColor>
 {
     private const float LineOffsetDecrement = 0.05f;
-    private const int VertexCountPerDirection = 90;
+    private const int VertexCountPerDirection = 82;
     private const float InitialOffset = 1.0f;
 
     public MeshData<VertexPositionColor> Create()

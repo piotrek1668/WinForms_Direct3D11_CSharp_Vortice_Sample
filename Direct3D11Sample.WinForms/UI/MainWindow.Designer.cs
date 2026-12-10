@@ -1,4 +1,4 @@
-﻿namespace Direct3D11Sample.WinForms.UI
+namespace Direct3D11Sample.WinForms.UI
 {
     partial class MainWindow
     {
@@ -28,24 +28,13 @@
         /// </summary>
         private void InitializeComponent()
         {
-            propertyGrid = new PropertyGrid();
             SuspendLayout();
-            // 
-            // propertyGrid
-            // 
-            propertyGrid.Dock = DockStyle.Right;
-            propertyGrid.Location = new Point(1223, 0);
-            propertyGrid.Margin = new Padding(3, 2, 3, 2);
-            propertyGrid.Name = "propertyGrid";
-            propertyGrid.Size = new Size(211, 661);
-            propertyGrid.TabIndex = 0;
             // 
             // MainWindow
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(1434, 661);
-            Controls.Add(propertyGrid);
+            ClientSize = new Size(900, 600);
             Margin = new Padding(3, 2, 3, 2);
             Name = "MainWindow";
             Text = "Direct3D11 Examples";
@@ -54,6 +43,5 @@
 
         #endregion
 
-        private PropertyGrid propertyGrid;
     }
 }

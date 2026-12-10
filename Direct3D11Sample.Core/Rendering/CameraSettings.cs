@@ -27,7 +27,12 @@ public sealed class CameraSettings
     public float UpZ { get; set; }
 
     internal Matrix4x4 GridViewProjection(float aspect)
-        => ViewProjection(new Vector3(EyeX, EyeY, EyeZ), new Vector3(AtX, AtY, AtZ), aspect);
+    {
+        const float span = 2.3f;
+        var view = Matrix4x4.CreateLookAt(new Vector3(EyeX, EyeY, EyeZ), new Vector3(AtX, AtY, AtZ), new Vector3(UpX, UpY, UpZ));
+        var projection = Matrix4x4.CreateOrthographic(span * MathF.Max(1f, aspect), span * MathF.Max(1f, 1f / aspect), 0.1f, 100f);
+        return view * projection;
+    }
 
     internal Matrix4x4 CubeViewProjection(float aspect)
         => ViewProjection(new Vector3(0, 0, 25f), Vector3.Zero, aspect);

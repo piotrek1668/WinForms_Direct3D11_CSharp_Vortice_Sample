@@ -1,5 +1,4 @@
 using System.Windows;
-using System.Windows.Controls;
 using System.Windows.Threading;
 using Direct3D11Sample.Interfaces;
 using Direct3D11Sample.Rendering;
@@ -8,7 +7,6 @@ namespace Direct3D11Sample.Wpf.UI;
 
 public partial class MainWindow : Window
 {
-    private readonly IDrawTarget drawTarget;
     private readonly IRenderer renderer;
     private readonly DispatcherTimer frameTimer = new(DispatcherPriority.Render)
     {
@@ -21,9 +19,15 @@ public partial class MainWindow : Window
         InitializeComponent();
 
         var scene = new DemoScene();
-        drawTarget = scene.DrawTarget;
         renderer = scene.CreateRenderer(waitForVBlank: false);
-        DrawCommands.ItemsSource = drawTarget.Commands;
+        Examples.ItemsSource = DemoScene.Examples;
+        Examples.SelectedIndex = 0;
+        Examples.SelectionChanged += (_, _) =>
+        {
+            scene.SelectExample(Examples.SelectedIndex);
+            Description.Text = DemoScene.Descriptions[Examples.SelectedIndex];
+        };
+        Description.Text = DemoScene.Descriptions[0];
         frameTimer.Tick += RenderFrame;
     }
 
@@ -37,8 +41,7 @@ public partial class MainWindow : Window
 
         try
         {
-            var info = renderer.OnInit(LeftViewport, RightViewport);
-            DeviceInfo.Text = $"Device: {info.AdapterName}  |  Feature level: {info.FeatureLevel}  |  Resolution: {info.Resolution}";
+            renderer.OnInit(Viewport);
             initialized = true;
             frameTimer.Start();
         }
@@ -54,8 +57,7 @@ public partial class MainWindow : Window
         frameTimer.Stop();
         frameTimer.Tick -= RenderFrame;
         renderer.Dispose();
-        LeftViewport.Dispose();
-        RightViewport.Dispose();
+        Viewport.Dispose();
         base.OnClosed(e);
     }
 
@@ -64,14 +66,6 @@ public partial class MainWindow : Window
         if (IsVisible && WindowState != WindowState.Minimized)
         {
             renderer.OnRender();
-        }
-    }
-
-    private void DrawCommand_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is Button { Tag: string command })
-        {
-            drawTarget.SetDrawObject(command);
         }
     }
 }
