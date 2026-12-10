@@ -4,15 +4,13 @@ using Direct3D11Sample.WinUI.Interop;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Controls;
 
 namespace Direct3D11Sample.WinUI.UI;
 
 public sealed partial class MainWindow : Window
 {
     private readonly IRenderer renderer;
-    private readonly WinUiSwapChainHost leftHost;
-    private readonly WinUiSwapChainHost rightHost;
+    private readonly WinUiSwapChainHost host;
     private readonly DispatcherQueueTimer timer;
 
     public MainWindow()
@@ -21,16 +19,15 @@ public sealed partial class MainWindow : Window
 
         var scene = new DemoScene();
         renderer = scene.CreateRenderer();
-        leftHost = new WinUiSwapChainHost(LeftViewport);
-        rightHost = new WinUiSwapChainHost(RightViewport);
-
-        var drawTarget = scene.DrawTarget;
-        foreach (var command in drawTarget.Commands)
+        host = new WinUiSwapChainHost(Viewport);
+        Examples.ItemsSource = DemoScene.Examples;
+        Examples.SelectedIndex = 0;
+        Examples.SelectionChanged += (_, _) =>
         {
-            var button = new Button { Content = command.Label };
-            button.Click += (_, _) => drawTarget.SetDrawObject(command.Name);
-            DrawCommands.Children.Add(button);
-        }
+            scene.SelectExample(Examples.SelectedIndex);
+            Description.Text = DemoScene.Descriptions[Examples.SelectedIndex];
+        };
+        Description.Text = DemoScene.Descriptions[0];
 
         timer = DispatcherQueue.CreateTimer();
         timer.Interval = TimeSpan.FromMilliseconds(20);
@@ -45,8 +42,7 @@ public sealed partial class MainWindow : Window
         LayoutRoot.Loaded -= InitializeRendering;
         try
         {
-            var info = renderer.OnInit(leftHost, rightHost);
-            DeviceInfo.Text = $"Device: {info.AdapterName}  |  Feature level: {info.FeatureLevel}  |  Resolution: {info.Resolution}";
+            renderer.OnInit(host);
             timer.Start();
         }
         catch
@@ -76,18 +72,11 @@ public sealed partial class MainWindow : Window
     {
         try
         {
-            leftHost.Dispose();
+            host.Dispose();
         }
         finally
         {
-            try
-            {
-                rightHost.Dispose();
-            }
-            finally
-            {
-                renderer.Dispose();
-            }
+            renderer.Dispose();
         }
     }
 }

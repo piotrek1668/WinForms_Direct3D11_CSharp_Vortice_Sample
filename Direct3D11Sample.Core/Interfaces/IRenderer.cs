@@ -7,10 +7,10 @@ namespace Direct3D11Sample.Interfaces;
 public interface IRenderer : IDisposable
 {
     /// <summary>
-    /// Initialises the renderer for the two presentation hosts.
-    /// Call after both UI surfaces are ready.
+    /// Initialises the renderer for the presentation host.
+    /// Call after the UI surface is ready.
     /// </summary>
-    RendererInfo OnInit(ISwapChainHost left, ISwapChainHost right);
+    RendererInfo OnInit(ISwapChainHost surface);
     void OnRender();
 }
 

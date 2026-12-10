@@ -2,28 +2,50 @@ using Direct3D11Sample.Interfaces;
 using Vortice.Direct2D1;
 using Vortice.DirectWrite;
 using Vortice.Mathematics;
-using Size = System.Drawing.Size;
 
 namespace Direct3D11Sample.Rendering;
 
 internal sealed class TextOverlay : ISceneLayer
 {
-    private const string Text = "drawText";
+    internal static SceneLayer Standalone { get; } = new(
+        [], _ => new TextOverlay("Direct2D + DirectWrite", "A Direct2D panel with text drawn into the back buffer.", true), DrawOrder: 1);
 
-    // This layer clears the target via Direct2D before the geometry passes.
-    internal static SceneLayer Registration { get; } = new(
-        [new DrawCommand(Text, "Draw text")], _ => new TextOverlay(), DrawOrder: -1);
+    internal static SceneLayer Combined { get; } = new(
+        [], _ => new TextOverlay("Composing a frame", "Vertex colors   /   Texture sampling   /   DirectWrite overlay", false), DrawOrder: 1);
 
-    private readonly IDWriteTextFormat format;
+    private readonly IDWriteTextFormat headingFormat;
+    private readonly IDWriteTextFormat captionFormat;
+    private readonly string heading;
+    private readonly string caption;
+    private readonly bool standalone;
 
-    public TextOverlay()
+    private TextOverlay(string heading, string caption, bool standalone)
     {
+        this.heading = heading;
+        this.caption = caption;
+        this.standalone = standalone;
+
         using var factory = DWrite.DWriteCreateFactory<IDWriteFactory>();
-        format = factory.CreateTextFormat("Arial", 20.0f);
+        headingFormat = CreateFormat(factory, 24f);
+        try
+        {
+            captionFormat = CreateFormat(factory, 16f);
+        }
+        catch
+        {
+            headingFormat.Dispose();
+            throw;
+        }
+    }
+
+    private static IDWriteTextFormat CreateFormat(IDWriteFactory factory, float size)
+    {
+        var format = factory.CreateTextFormat("Segoe UI", size);
         try
         {
             format.TextAlignment = TextAlignment.Center;
             format.ParagraphAlignment = ParagraphAlignment.Center;
+            return format;
         }
         catch
         {
@@ -34,21 +56,42 @@ internal sealed class TextOverlay : ISceneLayer
 
     public void Draw(in SceneFrame frame, ISceneVisibility visibility)
     {
-        if (visibility.IsVisible(Text))
-            DrawText(frame.Target, frame.Size, frame.IsLeftViewport ? Colors.Orange : Colors.YellowGreen);
-    }
+        // Submit Direct3D work before Direct2D draws to the same surface.
+        frame.Context.UnsetRenderTargets();
+        frame.Context.Flush();
 
-    private void DrawText(ID2D1RenderTarget target, Size size, Color4 color)
-    {
-        using var brush = target.CreateSolidColorBrush(color);
-        var height = size.Height / 5;
-        var bounds = new Rect(0, height * 4, size.Width, height);
+        var target = frame.Target;
+        using var panel = target.CreateSolidColorBrush(new Color4(0.06f, 0.10f, 0.18f, 1f));
+        using var text = target.CreateSolidColorBrush(Colors.White);
+
+        var width = frame.Size.Width;
+        var height = frame.Size.Height;
+        var band = Math.Min(56f, height * 0.2f);
 
         target.BeginDraw();
-        target.Clear(Colors.CornflowerBlue);
-        target.DrawText("DirectWrite & Direct2D", format, bounds, brush);
+        if (standalone)
+        {
+            target.Clear(new Color4(0.13f, 0.19f, 0.29f, 1f));
+            var top = height / 2f - band;
+            var inset = width * 0.08f;
+            target.FillRectangle(Rect.FromLTRB(inset, top, width - inset, top + 2f * band), panel);
+            target.DrawText(heading, headingFormat, Rect.FromLTRB(inset, top, width - inset, top + band), text);
+            target.DrawText(caption, captionFormat, Rect.FromLTRB(inset, top + band, width - inset, top + 2f * band), text);
+        }
+        else
+        {
+            target.FillRectangle(Rect.FromLTRB(0, 0, width, band), panel);
+            target.FillRectangle(Rect.FromLTRB(0, height - band, width, height), panel);
+            target.DrawText(heading, headingFormat, Rect.FromLTRB(0, 0, width, band), text);
+            target.DrawText(caption, captionFormat, Rect.FromLTRB(0, height - band, width, height), text);
+        }
+
         target.EndDraw().CheckError();
     }
 
-    public void Dispose() => format.Dispose();
+    public void Dispose()
+    {
+        captionFormat.Dispose();
+        headingFormat.Dispose();
+    }
 }

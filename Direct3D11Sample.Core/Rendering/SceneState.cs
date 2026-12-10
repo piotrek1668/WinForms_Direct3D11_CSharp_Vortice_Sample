@@ -31,6 +31,8 @@ internal sealed class SceneState : IDrawTarget, ISceneVisibility
     public bool IsVisible(string name)
         => selectedName == All || StringComparer.OrdinalIgnoreCase.Equals(selectedName, name);
 
+    internal void ShowAll() => selectedName = All;
+
     public void SetDrawObject(string name)
     {
         if (StringComparer.OrdinalIgnoreCase.Equals(name, All))
